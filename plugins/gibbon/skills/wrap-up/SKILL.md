@@ -39,9 +39,11 @@ Go back through the conversation and collect:
 - files and tools created or changed, and installed or deployed state the next session must know about;
 - user corrections or preferences that should outlive the session (save these as memories if the memory rules say so).
 
-Write the list out, and next to each item give the file and section that already records it, or MISSING. Don't
-count something as recorded because you remember it being discussed, or because only a commit message holds it:
-point to the text. Only the MISSING items need writing.
+Show the list to the user before writing to any doc. Next to each item give the file and section that already
+records it, quoting the text, or MISSING. Before marking an item MISSING, search the docs for its names, addresses
+and figures: a fact found this session may already have been written earlier in it. Don't count something as
+recorded because you remember it being discussed, or because only a commit message holds it: point to the text.
+Only the MISSING items need writing.
 
 ## 3. Write it into the project's docs
 
@@ -87,9 +89,16 @@ it fills gaps from the conversation without noticing, so spawn a read-only subag
 > directory as its startup check), then read what it points you to for the next task. Don't change any
 > files. Report: which task you'd work on, what done looks like for it, your first three concrete steps, what
 > you'd need to ask the user before starting, and anything that reads as ambiguous, contradictory or stale.
+> Then review the doc changes in `git diff FIRST^..HEAD` against the rest of the repo, and report, giving both
+> locations: added text that restates a fact already recorded elsewhere, and lines removed from `docs/status.md`
+> whose content is now recorded nowhere. A link to a fact's home, without its figures, is not a restatement.
+
+Replace `FIRST` with this session's first commit, so the review covers the work commits as well as the wrap-up.
 
 Compare its answer with what this session intends next. Treat every difference as a gap in the docs, not a mistake
-by the reader: fix the docs, commit the fixes, and tell the user what you added. If the project has no CLAUDE.md,
+by the reader: fix the docs, commit the fixes, and tell the user what you added. Cut each restatement it reports to a
+link to the fact's home, and move each removed line it reports to where it belongs; ask the user about any you think
+it got wrong. If the project has no CLAUDE.md,
 name its status doc in the prompt instead. If subagents aren't available, re-read the status doc's next step and ask
 whether a fresh session could act on it alone.
 
@@ -100,6 +109,7 @@ Reply briefly with:
 - where things stand and the next step, as the docs now record it;
 - the files changed, one line each, and the commit hashes;
 - what the cold read got wrong or asked about, and what you added to the docs because of it;
+- the restatements and removed lines it reported, and what you did with each;
 - anything left uncommitted or unresolved, and why.
 
 End by telling the user the state is saved and they can start a fresh session (`/clear` or a new chat), and which
