@@ -90,8 +90,11 @@ it fills gaps from the conversation without noticing, so spawn a read-only subag
 > files. Report: which task you'd work on, what done looks like for it, your first three concrete steps, what
 > you'd need to ask the user before starting, and anything that reads as ambiguous, contradictory or stale.
 > Then review the doc changes in `git diff FIRST^..HEAD` against the rest of the repo, and report, giving both
-> locations: added text that restates a fact already recorded elsewhere, and lines removed from `docs/status.md`
-> whose content is now recorded nowhere. A link to a fact's home, without its figures, is not a restatement.
+> locations: added text that restates a fact which can still change (deployed builds, settings, task or test
+> status, next steps, open decisions) already recorded elsewhere, and lines removed from `docs/status.md` whose
+> content is now recorded nowhere. Skip copies of fixed records, such as a test's results repeated in a findings
+> summary, a `tests.json` result or a conclusion, and short restatements in `docs/status.md` that save a startup
+> lookup. A link to a fact's home, without its figures, is not a restatement.
 
 Replace `FIRST` with this session's first commit, so the review covers the work commits as well as the wrap-up.
 

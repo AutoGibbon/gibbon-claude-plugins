@@ -11,7 +11,7 @@
   this one, once. Carry on if the user declines.
 - **During:** update a JSON entry in `docs/state/` when its state changes, not at the end. Write an open question into
   its findings doc, and a note for an upcoming task into the doc its `detail` points to, when it comes up. Record a
-  fact once, in its home; elsewhere link to it without repeating its figures. When a
+  fact that can still change once, in its home; elsewhere link to it without repeating its figures. When a
   result answers an open question, take it off its list in the same commit. Commit after each finished step, with a
   message saying what changed and why.
 - **Writing a test:** start the file from `{plugin}/skills/project-scaffold/templates/test.md`, follow
