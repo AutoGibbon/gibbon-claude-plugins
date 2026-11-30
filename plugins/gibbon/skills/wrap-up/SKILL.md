@@ -63,7 +63,7 @@ If the project has `docs/state/` (the layout in `${CLAUDE_PLUGIN_ROOT}/skills/pr
 - Set task statuses, evidence and `next` flags in `tasks.json`, with what showed each `done`: a test, a command and
   its output, or the user's confirmation.
 - Add or fill `tests.json` entries, and update `environment.json`.
-- Rewrite `docs/status.md` as focus, half-done work and gotchas, rather than appending to it. Put notes for upcoming
+- Rewrite `docs/status.md` as focus and half-done work, rather than appending to it. Put notes for upcoming
   tasks in their `detail` docs and facts in findings, as "What `status.md` holds" in `layout.md` says.
 - Run the session start check, `python -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/session_start.py"`, from the project
   directory. Fix its errors before committing. Report its warnings to the user, such as a task

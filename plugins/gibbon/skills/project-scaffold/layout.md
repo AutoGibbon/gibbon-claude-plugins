@@ -11,7 +11,7 @@ notes, git as the history, and a script that checks the environment at session s
 | Work items: workstreams, tasks, spec and acceptance items, release steps | `docs/state/tasks.json` | JSON | Claude changes `status`, `evidence`, `blocked_by`, `next` and `updated`. Adding, removing or rewording an item needs the user's agreement |
 | Tests | `docs/state/tests.json`, plus one `.md` file per test in `docs/tests/` with its steps and results | JSON index, Markdown detail | Claude adds entries and fills in results. A test's `checks` doesn't change after it runs |
 | Environment: builds, deployed artefacts, installed tools or mods that affect tests | `docs/state/environment.json` | JSON | Updated whenever something is built, deployed, installed or toggled |
-| Current focus, half-done work, gotchas for the next session | `docs/status.md` | Freeform Markdown, under about 60 lines | Rewritten at the end of each session, not appended to |
+| Current focus and half-done work for the next session | `docs/status.md` | Freeform Markdown, under about 60 lines | Rewritten at the end of each session, not appended to |
 | What happened and when | git commits, test files, the project's changelog | — | Never copied back into `status.md` |
 | Session start check | The gibbon plugin's `scripts/session_start.py`, which runs the plugin's `scripts/check_state.py`, run by the plugin's `SessionStart` hook | Script | Read-only |
 | The project's own environment checks | `tools/project_checks.py`: `check(root, env)` returns a message for each check that fails, or `(problems, notes)` or `(problems, notes, info)`: notes are raised with the user without failing the check, info is current state for Claude alone | Script | Read-only |
@@ -229,9 +229,9 @@ bears on them, not in `tasks.json`. A question becomes a task only when planned 
 `status.md` names each upcoming task in a line or two and links to its notes; it doesn't hold them. Notes a task
 needs before it starts (topics to raise, candidate ideas, scope questions for the user) go in a "To settle" list in
 the doc its `detail` points to, next to the section the task will fill, and its `detail` links to that section. Facts
-learned along the way go in findings. Gotchas keep only traps in how the project is worked (keys, switches, deploy
-steps, conversions), linking to the finding behind each; a fact about the game or code that a finding already holds
-doesn't go there.
+learned along the way go in findings. `status.md` has no section for lasting notes: a trap in how the project is
+worked (a key, switch, deploy step or conversion where the obvious move goes wrong) goes where that move is made,
+such as `CLAUDE.md`, a tool's `--help`, or the project's test guide, and a line that names no wrong move goes nowhere.
 
 ## Copies from earlier versions of the layout
 
