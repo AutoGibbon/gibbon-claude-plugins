@@ -1,6 +1,6 @@
 # Project state layout
 
-Shared by the `gibbon:project-scaffold` and `gibbon:project-state-migrate` skills. It follows Anthropic's guidance for
+Shared by the gibbon plugin's skills. It follows Anthropic's guidance for
 long-horizon work across context windows: task and test status in JSON with a fixed schema, short freeform progress
 notes, git as the history, and a script that checks the environment at session start.
 
@@ -16,7 +16,7 @@ notes, git as the history, and a script that checks the environment at session s
 | Session start check | The gibbon plugin's `scripts/session_start.py`, which runs the plugin's `scripts/check_state.py`, run by the plugin's `SessionStart` hook | Script | Read-only |
 | The project's own environment checks | `tools/project_checks.py`: `check(root, env)` returns a message for each check that fails, or `(problems, notes)` or `(problems, notes, info)`: notes are raised with the user without failing the check, info is current state for Claude alone | Script | Read-only |
 | Task and test queries | The gibbon plugin's `scripts/tasks.py`: `list`, `show`, `deps` (what a task waits on and what waits on it), `streams` and `tests` | Script | Read-only |
-| Edit checks | The gibbon plugin's `PreToolUse` and `PostToolUse` hooks on edits to `docs/state/` and `docs/status.md` | Hook | — |
+| Edit checks | The gibbon plugin's `PreToolUse` and `PostToolUse` hooks on edit and Bash calls that change `docs/state/` or `docs/status.md` | Hook | — |
 | Python in UTF-8 mode | `.claude/settings.json`: `"env": {"PYTHONUTF8": "1"}`, which Claude Code passes to every command and hook it runs in the project | JSON | Kept alongside any other settings the project has |
 
 Templates for project files are in `templates/` next to this file: `project_checks.py` gets the project's own checks,
@@ -55,19 +55,17 @@ the console's code page and fails on characters outside it.
 
 ## Edit checks
 
-Two plugin hooks run on `Edit`, `MultiEdit` and `Write` calls to `docs/state/`:
+Two plugin hooks run on `Edit`, `MultiEdit`, `Write` and `Bash` calls, whichever tool changes `docs/state/`:
 
-- `hooks/guard_state.py` (`PreToolUse`) asks the user before an edit to `tasks.json` that adds or removes a task or
-  changes a task field other than `status`, `evidence`, `blocked_by`, `next` and `updated`, and before an edit to
-  `tests.json` that removes a test or changes the `checks` of one that has run. Creating either file goes through,
-  since the scaffold and migrate skills agree its contents with the user first.
-- `hooks/post_state_check.py` (`PostToolUse`) runs `check_state.py` after the edit, and after an edit to
-  `docs/status.md`, and reports its errors to Claude to fix, and its warnings on the entries the edit touched to raise
-  with the user.
-
-`hooks/pre_bash_state_stamp.py` (`PreToolUse`) records the modification times of the files in `docs/state/` and of
-`docs/status.md` before a Bash call, and `hooks/post_bash_state_check.py` (`PostToolUse`) runs `check_state.py` when
-the call changed one and reports its errors to Claude to fix. Changes made through Bash skip `guard_state.py`'s question.
+- `hooks/pre_state_stamp.py` (`PreToolUse`) records the modification times of the files in `docs/state/` and of
+  `docs/status.md`, and the text of `tasks.json` and `tests.json`, before the call.
+- `hooks/post_state_check.py` (`PostToolUse`) runs `check_state.py` when the call changed one of them, and reports its
+  errors to Claude to fix, and its warnings on the entries the call changed to raise with the user. It also reports
+  each change reserved for the user (`hooks/state_rules.py`): adding or removing a task, changing a task field other
+  than `status`, `evidence`, `blocked_by`, `next` and `updated`, removing a test, or changing the `checks` of one that
+  has run. The user sees a one-line notice; Claude is told to keep the change if the user agreed to it, or else
+  restore it from a copy saved before the call and ask. Creating either file isn't reported, since the scaffold and
+  migrate skills agree its contents with the user first.
 
 ## `tasks.json`
 
@@ -135,6 +133,13 @@ starts, not its own tasks; a phase is a workstream that depends on the one befor
 
 The session start check groups the Next tasks under each workstream with its goal and task counts, puts tasks with
 no workstream under Other, and lists the items ready to start.
+
+**Charting a workstream** whose route isn't clear yet (the `gibbon:chart-workstream` skill): agree its `done_when`
+first, since it fixes the scope. Then survey the whole area with the user, broad rather than deep on one thread, and
+create only the tasks that can be stated precisely now, with their `depends_on`. The rest goes in the Not yet
+specified list of the workstream's doc, `docs/<workstream-id>/README.md` from `templates/workstream.md`, and work
+ruled out goes in its Out of scope section. If the survey turns up nothing unclear, the workstream needs no chart:
+plan its tasks directly.
 
 Use only the fields shown in these schemas; `check_state.py` warns on others. Explanations, plans and paths go in the
 doc that `detail` points to, not in a JSON field.
@@ -220,9 +225,24 @@ Project-specific rules go in `CLAUDE.md`'s Working notes, not in the routine.
 
 ## Open questions
 
-Open questions live in the findings docs, in a "Still open" or "Open questions" section next to the evidence that
-bears on them, not in `tasks.json`. A question becomes a task only when planned work needs its answer, which the
-"Starting a task" step checks. List each question once, in one findings doc; other docs link to it.
+Open questions come in two kinds:
+
+- **Facts** about the game, code or tools live in the findings docs, in a "Still open" or "Open questions" section
+  next to the evidence that bears on them, not in `tasks.json`. A question becomes a task only when planned work needs
+  its answer, which the "Starting a task" step checks. List each question once, in one findings doc; other docs link
+  to it.
+- **Decisions to come** in a workstream live in a "Not yet specified" section of the doc its `detail` points to. A
+  decision becomes a task once it can be stated precisely, even if it can't be answered yet or is blocked. Until then
+  it stays in the list, written as loosely as it's understood, and isn't split into task-sized pieces ahead of time.
+  The list doesn't repeat what's decided, a live task, or what's out of scope.
+
+## Interviews
+
+When a task or a charting session is an interview with the user, record the user's answers verbatim in an
+`interviews/` folder beside the workstream's detail doc, one file per task (`<task-id>.md`) or per chart
+(`<workstream-id>.md`), each answer under the question that prompted it. Create the file when the interview starts.
+The interview file is the record and the topic doc is the result: if they disagree, fix the topic doc. The
+`gibbon:interview` skill runs interviews.
 
 ## What `status.md` holds
 

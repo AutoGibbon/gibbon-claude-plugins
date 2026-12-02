@@ -24,21 +24,11 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Edit|MultiEdit|Write",
+        "matcher": "Edit|MultiEdit|Write|Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "python -X utf8 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard_state.py\"",
-            "timeout": 30
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -X utf8 \"${CLAUDE_PLUGIN_ROOT}/hooks/pre_bash_state_stamp.py\"",
+            "command": "python -X utf8 \"${CLAUDE_PLUGIN_ROOT}/hooks/pre_state_stamp.py\"",
             "timeout": 30
           }
         ]
@@ -46,21 +36,11 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|MultiEdit|Write",
+        "matcher": "Edit|MultiEdit|Write|Bash",
         "hooks": [
           {
             "type": "command",
             "command": "python -X utf8 \"${CLAUDE_PLUGIN_ROOT}/hooks/post_state_check.py\"",
-            "timeout": 30
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python -X utf8 \"${CLAUDE_PLUGIN_ROOT}/hooks/post_bash_state_check.py\"",
             "timeout": 30
           }
         ]
