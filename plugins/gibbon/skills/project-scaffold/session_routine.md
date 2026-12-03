@@ -27,5 +27,6 @@
 - **End** (the `gibbon:wrap-up` skill): set statuses and `next` flags, add or fill `tests.json` entries, update
   `environment.json`, rewrite `docs/status.md`, commit. Don't end a session with uncommitted work.
 - **Rules:** never delete or reword a task or test entry, or change a run test's `checks`, without the user's agreement;
-  a hook shows the user a notice for each such change and has you restore it if they didn't agree. Mark findings
-  Verified (with the build) or Hypothesis (with a confidence: low, medium or high).
+  a hook shows the user a notice for each such change and has you restore it unless they agreed to it or it follows
+  from a decision they made. Mark findings Verified (with the build) or Hypothesis (with a confidence: low, medium or
+  high).

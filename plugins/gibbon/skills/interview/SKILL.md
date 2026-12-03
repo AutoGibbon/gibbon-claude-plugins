@@ -43,7 +43,7 @@ built from. The user decides; Claude asks, records and looks up facts.
   shortened; the answer isn't tidied.
 - Write each result into the topic doc the task fills as soon as it is settled, not at the end, and link to the
   interview file. Where the topic doc and the interview file disagree, the interview file is right.
-- When an answer changes another task, or the workstream's "Not yet specified" list, raise it with the user.
+- When an answer changes another task, or the workstream's "Not yet specified" list, note it for the read-back.
 
 ## 4. Facts during the interview
 
@@ -60,7 +60,11 @@ built from. The user decides; Claude asks, records and looks up facts.
 
 - Stop when the interview's `done_when` is met, when the user says so, or when every remaining question is deferred
   or waits on a fact or a test. A task with deferred questions its `done_when` needs isn't done.
-- Read back the settled results in a few lines and ask the user to confirm them. Record the confirmation in the
-  record file.
+- Read back the settled results in a few lines and ask the user to confirm them. In a project with `docs/state/`,
+  follow them with "Task changes these answers imply": a line per task the answers add, remove or reword, giving the
+  new `title`, `done_when` or `depends_on` in full, and the workstream's "Not yet specified" changes. Leave out
+  `status`, `evidence`, `next` and the other fields Claude manages, and the block when there is nothing to list. One
+  question confirms both. Record the confirmation in the record file, then make the confirmed task changes; drop any
+  the user rejects.
 - In a project with `docs/state/`, the task's `evidence` names the interview file and the topic doc sections it
   filled. Then suggest `gibbon:wrap-up`.

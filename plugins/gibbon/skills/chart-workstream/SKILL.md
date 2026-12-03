@@ -50,7 +50,8 @@ Not yet specified list.
   `${CLAUDE_PLUGIN_ROOT}/skills/project-scaffold/templates/workstream.md`, so its `interviews/` folder sits beside it.
 - A topic doc per task that needs one, beside the README, with a "To settle" list of the notes the task starts from.
 - In `tasks.json`, after the user agrees the list: the workstream item with `detail` pointing at the README, and the
-  tasks, each with its `done_when`, `depends_on` and `detail` pointing at its topic doc or README section. Flag the
+  tasks, each with its `done_when`, `depends_on` and `detail` pointing at its topic doc or the README section it
+  fills, never at a "To settle" list, which goes once the task is done. Flag the
   first one `next`.
 - Move notes about the workstream's topics from other docs into its docs, and leave a link where they were.
 

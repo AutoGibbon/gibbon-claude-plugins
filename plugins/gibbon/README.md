@@ -21,11 +21,13 @@ Hooks, in every project with `docs/state/`:
   that way; don't shorten it to save context. The `routine` part also copies `view/tasks.html` into the project's
   `docs/state/.view/` when it has changed: see Tasks view in `layout.md`.
 - `PreToolUse` runs `hooks/pre_state_stamp.py` before an `Edit`, `MultiEdit`, `Write` or `Bash` call: it records the
-  state files' and `docs/status.md`'s modification times, and the text of `tasks.json` and `tests.json`.
+  state files' and `docs/status.md`'s modification times, the text of `tasks.json` and `tests.json`, and the commit
+  at `HEAD`.
 - `PostToolUse` runs `hooks/post_state_check.py` after the same calls, when one changed those files since the stamp.
   It reports `check_state.py`'s errors, and its warnings on the entries the call changed, to Claude. For each change
   `hooks/state_rules.py` reserves for the user, it shows the user a one-line notice and tells Claude to keep the change
-  if the user agreed to it, or else restore it from a saved copy and ask.
+  if the user agreed to it or it follows from a decision they made, or else restore it from a saved copy and tell
+  them. A change that makes an entry match the last commit again, such as restoring a value, isn't reported.
 
 When adding a safeguard, prefer a hook that checks the result whatever tool produced it, exiting early when nothing it
 checks changed, over a rule restricting which tools Claude uses. Tool rules narrow how Claude works and miss whatever

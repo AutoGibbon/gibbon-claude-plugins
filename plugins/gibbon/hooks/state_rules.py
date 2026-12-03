@@ -14,30 +14,53 @@ def by_id(entries):
 
 
 def task_changes(before, after):
-    """Return a description of each reserved change between two parsed tasks.json files."""
+    """Return {(id, change)} for each reserved change between two parsed tasks.json files, where change is "removed",
+    "added" or the name of a changed field."""
     b, a = by_id(before.get("items", [])), by_id(after.get("items", []))
-    changes = [f"removed task {i}" for i in sorted(b.keys() - a.keys(), key=str)]
-    changes += [f"added task {i}" for i in sorted(a.keys() - b.keys(), key=str)]
-    for i in sorted(b.keys() & a.keys(), key=str):
-        fields = sorted(k for k in (b[i].keys() | a[i].keys()) - CLAUDE_TASK_FIELDS if b[i].get(k) != a[i].get(k))
-        if fields:
-            changes.append(f"changed {', '.join(fields)} of task {i}")
+    changes = {(i, "removed") for i in b.keys() - a.keys()} | {(i, "added") for i in a.keys() - b.keys()}
+    for i in b.keys() & a.keys():
+        changes |= {(i, k) for k in (b[i].keys() | a[i].keys()) - CLAUDE_TASK_FIELDS if b[i].get(k) != a[i].get(k)}
     return changes
 
 
 def test_changes(before, after):
-    """Return a description of each reserved change between two parsed tests.json files."""
+    """Return {(id, change)} for each reserved change between two parsed tests.json files, where change is "removed"
+    or "checks"."""
     b, a = by_id(before.get("tests", [])), by_id(after.get("tests", []))
-    changes = [f"removed test {i}" for i in sorted(b.keys() - a.keys(), key=str)]
-    for i in sorted(b.keys() & a.keys(), key=str):
+    changes = {(i, "removed") for i in b.keys() - a.keys()}
+    for i in b.keys() & a.keys():
         if b[i].get("status") not in NOT_RUN and b[i].get("checks") != a[i].get("checks"):
-            changes.append(f"changed the checks of test {i}, which had run")
+            changes.add((i, "checks"))
     return changes
 
 
-def reserved_changes(name, before, after):
-    """Return the reserved changes between two parsed versions of the state file called name."""
-    return (task_changes if name == "tasks.json" else test_changes)(before, after)
+def describe(name, changes):
+    """Return a line for each entry in the {(id, change)} set changes to the state file called name."""
+    kind = "task" if name == "tasks.json" else "test"
+    fields = {}
+    for i, change in changes:
+        fields.setdefault(i, []).append(change)
+    lines = []
+    for i in sorted(fields, key=str):
+        found = fields[i]
+        lines += [f"{c} {kind} {i}" for c in ("removed", "added") if c in found]
+        rest = sorted(c for c in found if c not in ("removed", "added"))
+        if rest and kind == "test":
+            lines.append(f"changed the checks of test {i}, which had run")
+        elif rest:
+            lines.append(f"changed {', '.join(rest)} of task {i}")
+    return lines
+
+
+def reserved_changes(name, before, after, base=None):
+    """Return a description of each reserved change between two parsed versions of the state file called name.
+    With base, the version at the last commit, leave out changes that make an entry match base again, so restoring a
+    value isn't reported."""
+    rule = task_changes if name == "tasks.json" else test_changes
+    changes = rule(before, after)
+    if base is not None:
+        changes &= rule(base, after)
+    return describe(name, changes)
 
 
 def changed_ids(name, before, after):

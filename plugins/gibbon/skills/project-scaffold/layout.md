@@ -27,7 +27,8 @@ above this file.
 ## How strict
 
 `check_state.py` fails only on broken structure: a missing or invalid file, a bad id, status or `kind`, a reference to
-a task, workstream, test, commit or path that doesn't exist, a nested workstream, or a dependency cycle. Gaps in
+a task, workstream, test, commit or path that doesn't exist, a `detail` anchor that names no heading in its Markdown
+doc, a nested workstream, or a dependency cycle. Gaps in
 process (no `done_when` on work in progress, `done` with no evidence, a run test with no result, `blocked` with no
 `blocked_by`, work started before what it waits on is done) are warnings, so they show at every session start
 without stopping work. Keep it that way: structural errors break the next session's reading of the state, while
@@ -59,14 +60,15 @@ the console's code page and fails on characters outside it.
 Two plugin hooks run on `Edit`, `MultiEdit`, `Write` and `Bash` calls, whichever tool changes `docs/state/`:
 
 - `hooks/pre_state_stamp.py` (`PreToolUse`) records the modification times of the files in `docs/state/` and of
-  `docs/status.md`, and the text of `tasks.json` and `tests.json`, before the call.
+  `docs/status.md`, the text of `tasks.json` and `tests.json`, and the commit at `HEAD`, before the call.
 - `hooks/post_state_check.py` (`PostToolUse`) runs `check_state.py` when the call changed one of them, and reports its
   errors to Claude to fix, and its warnings on the entries the call changed to raise with the user. It also reports
   each change reserved for the user (`hooks/state_rules.py`): adding or removing a task, changing a task field other
   than `status`, `evidence`, `blocked_by`, `next` and `updated`, removing a test, or changing the `checks` of one that
-  has run. The user sees a one-line notice; Claude is told to keep the change if the user agreed to it, or else
-  restore it from a copy saved before the call and ask. Creating either file isn't reported, since the scaffold and
-  migrate skills agree its contents with the user first.
+  has run. A change that makes an entry match the last commit again, such as restoring a value, isn't reported. The
+  user sees a one-line notice; Claude is told to keep the change if the user agreed to it or it follows from a
+  decision they made, or else restore it from a copy saved before the call and tell them. Creating either file isn't
+  reported, since the scaffold and migrate skills agree its contents with the user first.
 
 ## `tasks.json`
 
@@ -259,7 +261,8 @@ The interview file is the record and the topic doc is the result: if they disagr
 
 `status.md` names each upcoming task in a line or two and links to its notes; it doesn't hold them. Notes a task
 needs before it starts (topics to raise, candidate ideas, scope questions for the user) go in a "To settle" list in
-the doc its `detail` points to, next to the section the task will fill, and its `detail` links to that section. Facts
+the doc its `detail` points to, next to the section the task will fill. Its `detail` links to that section or to
+the doc, not to the "To settle" list, which goes once the task is done. Facts
 learned along the way go in findings. `status.md` has no section for lasting notes: a trap in how the project is
 worked (a key, switch, deploy step or conversion where the obvious move goes wrong) goes where that move is made,
 such as `CLAUDE.md`, a tool's `--help`, or the project's test guide, and a line that names no wrong move goes nowhere.

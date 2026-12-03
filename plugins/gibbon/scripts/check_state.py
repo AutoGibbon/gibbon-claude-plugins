@@ -3,9 +3,9 @@
 Usage: python check_state.py [REPO_ROOT]
 
 Exits 1 on errors: a missing or invalid file, a bad id, status or kind, a reference to a task, workstream, test,
-commit or path that doesn't exist, a nested workstream, a dependency cycle, or a docs/status.md too long for the
-session start hook to show whole. Warnings (gaps in done_when, evidence, results or blocked_by, and work started out
-of order) are printed but don't fail. Reads only.
+commit or path that doesn't exist, a task detail anchor missing from its Markdown doc, a nested workstream, a
+dependency cycle, or a docs/status.md too long for the session start hook to show whole. Warnings (gaps in
+done_when, evidence, results or blocked_by, and work started out of order) are printed but don't fail. Reads only.
 """
 
 import json
@@ -61,6 +61,28 @@ def load(path, errors):
 def path_exists(root, ref):
     """Return whether a repo path, with an optional #anchor, exists."""
     return (root / ref.split("#", 1)[0]).exists()
+
+
+def slug(heading):
+    """Return the anchor GitHub gives a Markdown heading's text."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def anchor_exists(root, ref):
+    """Return whether the #anchor of a repo path names a heading or HTML id in it; True for a path without one, or
+    one that isn't a Markdown file that exists."""
+    path, _, anchor = ref.partition("#")
+    file = root / path
+    if not anchor or file.suffix.lower() != ".md" or not file.is_file():
+        return True
+    text = file.read_text(encoding="utf-8", errors="replace")
+    anchors = set(re.findall(r"""\b(?:id|name)=["']([^"']+)["']""", text))
+    seen = {}
+    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*\s*$", text, re.MULTILINE):
+        base = slug(heading)
+        anchors.add(f"{base}-{seen[base]}" if base in seen else base)
+        seen[base] = seen.get(base, 0) + 1
+    return anchor in anchors
 
 
 def commit_exists(root, ref):
@@ -233,6 +255,8 @@ def check(root):
                 errors.append(f"tasks.json {tid}: evidence path {ev} not found")
         if t.get("detail") and not path_exists(root, t["detail"]):
             errors.append(f"tasks.json {tid}: detail {t['detail']} not found")
+        elif t.get("detail") and not anchor_exists(root, t["detail"]):
+            errors.append(f"tasks.json {tid}: detail {t['detail']} names no heading in its doc")
 
     check_streams(tasks, task_ids, errors, warnings)
 

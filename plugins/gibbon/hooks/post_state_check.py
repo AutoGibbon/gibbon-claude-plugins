@@ -3,13 +3,15 @@ to Claude the state check's errors, its warnings on the entries the call changed
 for the user; show the user a one-line notice for each file with reserved changes.
 
 Run by the gibbon plugin's PostToolUse hook with the tool call as JSON on stdin. Compares the state files with what
-pre_state_stamp.py recorded before the call, and exits 0 at once when none changed or nothing was recorded. The
-earlier text of a file with reserved changes is saved to a temp file, for Claude to restore what the user didn't
-agree to. With reserved changes it prints JSON output; otherwise it exits 2 with the report on stderr, or 0 when there
-is nothing to report.
+pre_state_stamp.py recorded before the call, and exits 0 at once when none changed or nothing was recorded. A
+reserved change that makes an entry match the commit recorded as HEAD again, such as restoring a value, isn't
+reported. The earlier text of a file with reserved changes is saved to a temp file, for Claude to restore what the
+user didn't agree to. With reserved changes it prints JSON output; otherwise it exits 2 with the report on stderr, or
+0 when there is nothing to report.
 """
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,9 +44,23 @@ def grouped(messages, shown=5):
     return lines
 
 
-def compare(state, before_texts, stamp):
+def committed(state, commit, name):
+    """Return the parsed state file called name as it was at commit, or None if commit is None or lacks the file."""
+    if not commit:
+        return None
+    result = subprocess.run(
+        ["git", "-C", str(state), "show", f"{commit}:./{name}"], check=False, capture_output=True, encoding="utf-8"
+    )
+    try:
+        return json.loads(result.stdout) if result.returncode == 0 else None
+    except ValueError:
+        return None
+
+
+def compare(state, before_texts, commit, stamp):
     """Return ({(file name, id)} of changed entries, [(file name, [reserved changes], saved copy)]) between the texts
-    recorded before the call and the files now, saving the earlier text of each file with reserved changes."""
+    recorded before the call and the files now, leaving out reserved changes that match commit again, and saving the
+    earlier text of each file with reserved changes."""
     touched, reserved = set(), []
     for name, old_text in (before_texts or {}).items():
         try:
@@ -56,6 +72,8 @@ def compare(state, before_texts, stamp):
             continue
         touched |= {(name, i) for i in changed_ids(name, before, after)}
         changes = reserved_changes(name, before, after)
+        if changes:
+            changes = reserved_changes(name, before, after, committed(state, commit, name))
         if changes:
             saved = stamp.with_name(f"{stamp.stem}-before-{name}")
             saved.write_text(old_text, encoding="utf-8")
@@ -77,7 +95,7 @@ def main():
 
     import check_state
 
-    touched, reserved = compare(state, before.get("texts"), stamp)
+    touched, reserved = compare(state, before.get("texts"), before.get("head"), stamp)
     errors, warnings, _, _ = check_state.check(state.parent.parent)
     warnings = [w for w in warnings if tuple(w.split(":", 1)[0].split(" ", 1)) in touched]
     lines = []
@@ -94,8 +112,8 @@ def main():
 
     for name, changes, saved in reserved:
         lines.append(
-            f"{name}: {'; '.join(changes)}. Reserved for the user: keep it if they agreed to it in this conversation, "
-            f"otherwise restore it from {saved} and ask them."
+            f"{name}: {'; '.join(changes)}. Reserved for the user: keep it if they agreed to it or it follows from a "
+            f"decision they made in this conversation; otherwise restore it from {saved} and tell them."
         )
     out = {"systemMessage": "\n".join(f"gibbon: {name}: {'; '.join(changes)}" for name, changes, _ in reserved)}
     if errors or warnings:
