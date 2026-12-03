@@ -12,9 +12,11 @@ decides; Claude asks, records and looks up facts.
 
 - Know what the interview settles: the task's `done_when`, or the workstream's goal when charting. If there is
   neither, agree it with the user first, in one question.
-- Read what the interview touches: the task's `detail` doc and its "To settle" list, the workstream doc's "Not yet
+- Skim what the interview touches: the task's `detail` doc and its "To settle" list, the workstream doc's "Not yet
   specified" list, the open questions in the findings docs, and the docs the project designs or reviews against (as
-  `CLAUDE.md` or the detail doc names them), at least their sections on the topic. Don't ask what is already recorded.
+  `CLAUDE.md` or the detail doc names them). Read their headings and open lists, and open a section only when a
+  question needs it. When there are too many docs to skim, have a subagent list what they already decide or leave
+  open on the topic, with links. Don't ask what is already recorded.
 - Find the topic doc the results go in: in a project with `docs/state/`, the doc the task's `detail` points to, or
   the workstream's README for a chart. Elsewhere, ask the user where the results go.
 - Resuming an interview from an earlier session: carry on from the topic doc's "To settle" list, and mention its
@@ -45,11 +47,17 @@ decides; Claude asks, records and looks up facts.
 ## 4. Facts during the interview
 
 - When a question needs a fact from the code, the project's or game's files, or the web, send it to a background
-  subagent (Agent tool with `run_in_background`). Give it the question, the files and docs to start from, and the
-  instruction to report what it finds and change no files. Carry on with another question meanwhile. Using this
-  skill is the user's standing request for these subagents.
-- When it reports, record the result in its findings doc, marked as the project requires (in a `docs/state/`
-  project, Verified with the build, or Hypothesis with a confidence), then take up the question that waited on it.
+  subagent (Agent tool with `run_in_background`). This includes whether a decision is already recorded and where a
+  file or piece of data comes from. Using this skill is the user's standing request for these subagents.
+- Give the subagent the question, the files and docs to start from, and the findings doc section or file to write
+  its result to, marked as the project requires (in a `docs/state/` project, Verified with the build, or Hypothesis
+  with a confidence). It changes no other file and never a doc the interview is writing to. It replies in at most
+  about 1,500 characters: the answer, a link to what it wrote, and any doubts.
+- Carry on with a question that doesn't depend on the fact, even when the user asked for it. Wait for the subagent
+  only when every remaining question depends on it.
+- When it reports, check that it wrote its result where it was told, then take up the question that waited on it.
+- When a map, plot or other image would help the user decide, have a background subagent render and check it, and
+  reply with the image's path and a line on what it shows. Open the image only to discuss it.
 - A fact that needs the game or app running is a test for the user, not subagent work: propose it as a task, and
   leave the question that waits on it open.
 
@@ -57,6 +65,9 @@ decides; Claude asks, records and looks up facts.
 
 - Stop when the interview's `done_when` is met, when the user says so, or when every remaining question is deferred
   or waits on a fact or a test. A task with deferred questions its `done_when` needs isn't done.
+- Hold one task's interview per session. When an answer needs another task's interview settled first, add that task
+  to this one's `depends_on`, leave the question in the "To settle" list, and stop, so the other interview starts in
+  a fresh session.
 - Read back the settled results in a few lines and ask the user to confirm them. In a project with `docs/state/`,
   follow them with "Task changes these answers imply": a line per task the answers add, remove or reword, giving the
   new `title`, `done_when` or `depends_on` in full, and the workstream's "Not yet specified" changes. Leave out
