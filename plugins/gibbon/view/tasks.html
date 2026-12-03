@@ -11,6 +11,7 @@
         --bg: #0b0d0c;
         --hover: #101312;
         --open: #0e1110;
+        --open-task: #080a09;
         --line: #161a19;
         --select: #1b2d26;
         --fg: #6c7a70;
@@ -141,6 +142,17 @@
       .task .row {
         padding: 4px 8px;
       }
+      .task.open {
+        background: var(--open-task);
+        border-left: 2px solid var(--ghost);
+        margin-bottom: 8px;
+      }
+      .task.open > .row .title {
+        color: var(--fg);
+      }
+      .task .info {
+        padding-left: 20px;
+      }
       .task.target > .row {
         background: var(--select);
       }
@@ -171,10 +183,9 @@
       .info .heading {
         font-size: 13px;
         padding: 6px 0 2px;
-      }
-      .info .heading:first-child {
         border-top: none;
         margin-top: 0;
+        color: var(--faint);
       }
       .info ul {
         margin: 0;
