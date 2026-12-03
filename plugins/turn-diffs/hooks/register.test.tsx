@@ -1,5 +1,5 @@
 import { expect, test } from "claude-code/testing";
-import type { TestOn } from "claude-code/testing";
+import type { TestBody } from "claude-code/testing";
 
 const REPLY = (text: string, surface: "terminal" | "desktop" | "vscode" | "mobile") =>
   ({
@@ -22,9 +22,21 @@ const EDIT = (filePath: string, lines: string[]) => ({
   },
 });
 
-/** Stand in for the engine and a git repository at /repo whose turn changed `changed`, as `{ rel: [added, removed] }`. */
-function engine(on: TestOn, changed: Record<string, [number, number]>) {
+/**
+ * Stand in for the engine and a git repository at /repo whose turn changed `changed`, as `{ rel: [added, removed] }`,
+ * with `code` exiting `codeExit`; returns the commands run and the files written.
+ */
+function engine(on: Parameters<TestBody>[1], changed: Record<string, [number, number]>, codeExit = 0) {
   let trees = 0;
+  const ran: string[][] = [];
+  const written = new Map<string, string>();
+  on("clock.now", () => ({ value: 7 }));
+  on("fs.exists", () => ({ value: true }));
+  on("fs.write", (_, e) => {
+    written.set(e.path, e.text);
+
+    return { value: undefined };
+  });
   on("session.start", (_, e) => ({ cwd: e.cwd }));
   on("session.cwd", () => ({ value: "/repo" }));
   on("session.info", () => ({
@@ -41,6 +53,7 @@ function engine(on: TestOn, changed: Record<string, [number, number]>) {
     return <Text>reply</Text>;
   });
   on("process.run", (_, e) => {
+    ran.push([...e.argv]);
     const args = e.argv.slice(3);
     const ok = (stdout: string) => ({
       value: { exitCode: 0, stdout, stderr: "", isStdoutTruncated: false, isStderrTruncated: false },
@@ -64,9 +77,13 @@ function engine(on: TestOn, changed: Record<string, [number, number]>) {
       );
     }
     if (args[0] === "check-ignore") return { value: { ...ok("").value, exitCode: 1 } };
+    if (args[0] === "cat-file") return ok("old\n");
+    if (e.argv[0] === "code") return { value: { ...ok("").value, exitCode: codeExit } };
 
     return ok("");
   });
+
+  return { ran, written };
 }
 
 test("a turn's file-tool, subagent and shell changes are listed under its reply, each expandable", async ($, on) => {
@@ -96,14 +113,15 @@ test("a turn's file-tool, subagent and shell changes are listed under its reply,
     expect((await ui.find({ type: "Text", text: "reply" }))?.text).toBe("reply");
     const keys = (await ui.findAll({ type: "Button" })).map((one) => one.props.key);
     expect(keys).toEqual(["t1|src/a.ts", "t1|build.sh", "t1|/other/b.txt"]);
-    expect(await ui.find({ type: "Text", text: " other" })).toBeDefined();
-    expect(await ui.find({ type: "Text", text: " agent" })).toBeDefined();
     expect(await ui.find({ type: "Code" })).toBeUndefined();
 
-    await ui.press({ key: "t1|src/a.ts" });
-    const code = await ui.find({ type: "Code" });
-    expect(code?.props.source).toBe("@@ -1 +1 @@\n-old\n+new");
-    await ui.press({ key: "t1|src/a.ts" });
+    // VS Code opens the editor's diff view instead, tested below.
+    if (surface !== "vscode") {
+      await ui.press({ key: "t1|src/a.ts" });
+      const code = await ui.find({ type: "Code" });
+      expect(code?.props.source).toBe("@@ -1 +1 @@\n-old\n+new");
+      await ui.press({ key: "t1|src/a.ts" });
+    }
     await ui.unmount();
   }
 
@@ -125,5 +143,46 @@ test("more than five files collapse into one line that expands to the list", asy
   expect((await ui.findAll({ type: "Button" })).map((one) => one.props.key)).toEqual(["t2|*"]);
   await ui.press({ key: "t2|*" });
   expect(await ui.findAll({ type: "Button" })).toHaveLength(7);
+  await ui.unmount();
+});
+
+test("in VS Code a file opens in the editor's diff view; in the terminal it expands inline", async ($, on) => {
+  const { ran, written } = engine(on, { "src/a.ts": [1, 1] });
+  on("tool.call", () => ({ result: {} }));
+  on("ui.toast", () => ({ value: undefined }));
+
+  await $.session.start({ cwd: "/repo", surface: "vscode", isInteractive: true });
+  await $.turn.start({ text: "go", turnId: "t3" });
+  await $.tool.call({ tool: "Bash", command: "./fix.sh", description: "Fix" });
+  await $.turn.complete({ answer: "Fixed.", durationMs: 10, isAborted: false, turnId: "t3", reason: "answer" });
+
+  const ui = await $.ui.mount(REPLY("Fixed.", "vscode"));
+  await ui.press({ key: "t3|src/a.ts" });
+  expect(ran.at(-1)).toEqual(["code", "-r", "--diff", "/tmp/scratch/turn-diffs/7/a.ts", "/repo/src/a.ts"]);
+  expect(ran.some((argv) => argv.includes("tree1:src/a.ts"))).toBe(true);
+  // The kit resolves the written path for the host, so only the content is compared.
+  expect([...written.values()]).toEqual(["old\n"]);
+  expect(await ui.find({ type: "Code" })).toBeUndefined();
+  await ui.unmount();
+
+  const terminal = await $.ui.mount(REPLY("Fixed.", "terminal"));
+  await terminal.press({ key: "t3|src/a.ts" });
+  expect(await terminal.find({ type: "Code" })).toBeDefined();
+  await terminal.unmount();
+});
+
+test("a failed `code --diff` shows the diff inline", async ($, on) => {
+  engine(on, { "src/a.ts": [1, 1] }, 1);
+  on("tool.call", () => ({ result: {} }));
+  on("ui.toast", () => ({ value: undefined }));
+
+  await $.session.start({ cwd: "/repo", surface: "vscode", isInteractive: true });
+  await $.turn.start({ text: "go", turnId: "t4" });
+  await $.tool.call({ tool: "Bash", command: "./fix.sh", description: "Fix" });
+  await $.turn.complete({ answer: "Fixed.", durationMs: 10, isAborted: false, turnId: "t4", reason: "answer" });
+
+  const ui = await $.ui.mount(REPLY("Fixed.", "vscode"));
+  await ui.press({ key: "t4|src/a.ts" });
+  expect(await ui.find({ type: "Code" })).toBeDefined();
   await ui.unmount();
 });

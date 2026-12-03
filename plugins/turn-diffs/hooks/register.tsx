@@ -1,7 +1,7 @@
 import { atom, read, update } from "claude-code";
-import type { EngineInterface, Register, ToolResultOf } from "claude-code";
+import type { EngineInterface, Register, ToolResultOf, UiPressArgument } from "claude-code";
 
-import type { EditRecord, FileChange, OpenTurn, Source, TurnSummary } from "../types";
+import type { EditRecord, FileChange, OpenTurn, TurnSummary } from "../types";
 
 const turn = atom({ plugin: "turn-diffs", key: "turn" } as const, null as OpenTurn | null);
 const summaries = atom({ plugin: "turn-diffs", key: "summaries" } as const, [] as TurnSummary[]);
@@ -13,10 +13,13 @@ const MAX_LISTED = 5;
 const MAX_SUMMARIES = 50;
 // Characters of hunks kept per file; a tree draws at most 100,000 in all.
 const MAX_HUNK_CHARS = 20_000;
+// Characters of a file's original content kept for an editor diff, for files outside the snapshot.
+const MAX_ORIGINAL_CHARS = 256_000;
 // How long a tool call waits for the turn-start snapshot before it runs anyway.
 const SNAPSHOT_WAIT_MS = 5_000;
-const ADDED_COLOR = "#5f875f";
-const REMOVED_COLOR = "#af5f5f";
+// Theme keys, so the counts follow the person's theme on every surface.
+const ADDED_COLOR = "success";
+const REMOVED_COLOR = "error";
 
 // The turn-start snapshot in flight; a tool call waits for it so the snapshot predates the turn's changes.
 let pending: Promise<void> | undefined;
@@ -97,7 +100,7 @@ async function snapshot($: EngineInterface, repo: Repo): Promise<string | undefi
   return tree.exitCode === 0 ? tree.stdout.trim() : undefined;
 }
 
-/** One file of a tree diff, by its absolute normalized path. */
+/** One file of a tree diff, keyed by its absolute normalized path. */
 type TreeChange = { rel: string; added: number; removed: number; isBinary: boolean; hunks: string };
 
 /** Diff the trees `from` and `to` under the working directory, by absolute normalized path. */
@@ -132,10 +135,6 @@ async function diffTrees($: EngineInterface, repo: Repo, from: string, to: strin
   return changes;
 }
 
-/** Name who changed a file from its tool records: the main loop if it did, else a subagent, else something else. */
-const sourceOf = (edits: readonly EditRecord[]): Source =>
-  edits.some((one) => one.source === "main") ? "main" : edits.length > 0 ? "agent" : "other";
-
 /** List the files the finished turn `open` changed, net per file inside the repository, per call outside it. */
 async function collect($: EngineInterface, open: OpenTurn): Promise<FileChange[]> {
   const cwd = norm(await $.session.cwd());
@@ -164,7 +163,13 @@ async function collect($: EngineInterface, open: OpenTurn): Promise<FileChange[]
   const files: FileChange[] = [];
   for (const [path, change] of tree ?? []) {
     if (isHidden(path)) continue;
-    files.push({ ...change, path: shown(path), source: sourceOf(edits.get(path) ?? []), hunks: cap(change.hunks) });
+    files.push({
+      ...change,
+      path: shown(path),
+      hunks: cap(change.hunks),
+      abs: path,
+      before: { tree: open.startTree ?? "", rel: change.rel },
+    });
   }
 
   for (const [path, list] of edits) {
@@ -181,11 +186,12 @@ async function collect($: EngineInterface, open: OpenTurn): Promise<FileChange[]
       .join("\n");
     files.push({
       path: shown(path),
-      source: sourceOf(list),
       added: list.reduce((sum, one) => sum + one.added, 0),
       removed: list.reduce((sum, one) => sum + one.removed, 0),
       isBinary: false,
       hunks: cap(hunks),
+      abs: path,
+      before: typeof list[0]?.original === "string" ? { text: list[0].original } : null,
     });
   }
 
@@ -193,12 +199,12 @@ async function collect($: EngineInterface, open: OpenTurn): Promise<FileChange[]
 }
 
 /** Turn an Edit, Write or NotebookEdit result into an EditRecord, or undefined when it changed nothing. */
-function toRecord(tool: string, result: unknown, source: EditRecord["source"]): EditRecord | undefined {
+function toRecord(tool: string, result: unknown): EditRecord | undefined {
   if (tool === "NotebookEdit") {
     const out = result as ToolResultOf<"NotebookEdit">;
     if (out.error !== undefined) return undefined;
 
-    return { path: norm(out.notebook_path), source, hunks: "", added: 0, removed: 0 };
+    return { path: norm(out.notebook_path), hunks: "", added: 0, removed: 0, original: keep(out.original_file) };
   }
   const out = result as ToolResultOf<"Edit"> | ToolResultOf<"Write">;
   if ("staged" in out && out.staged === true) return undefined;
@@ -210,7 +216,38 @@ function toRecord(tool: string, result: unknown, source: EditRecord["source"]): 
   }
   hunks = clean(hunks);
 
-  return { path: norm(out.filePath), source, hunks, ...count(hunks) };
+  // A Write that created the file started from nothing; null elsewhere means the tool kept no original.
+  const original = "type" in out && out.type === "create" ? "" : keep(out.originalFile);
+
+  return { path: norm(out.filePath), hunks, ...count(hunks), original };
+}
+
+/** Return `text` if it is short enough to keep for an editor diff, else null. */
+const keep = (text: string | null | undefined) =>
+  typeof text === "string" && text.length <= MAX_ORIGINAL_CHARS ? text : null;
+
+/** Open VS Code's diff editor on `file`, its turn-start content against the file on disk; false where it can't. */
+async function openDiff($: EngineInterface, file: FileChange): Promise<boolean> {
+  const info = await $.session.info();
+  if (file.before === null || file.isBinary || info.scratchpadDir === undefined) return false;
+  if (!(await $.fs.exists(file.abs))) return false;
+
+  let text = "";
+  if ("tree" in file.before) {
+    // A file the start snapshot lacks was created this turn, so it starts empty.
+    const blob = await git($, ["cat-file", "--filters", `${file.before.tree}:${file.before.rel}`]);
+    if (blob.exitCode === 0) text = blob.stdout;
+  } else {
+    text = file.before.text;
+  }
+  const left = `${norm(info.scratchpadDir)}/turn-diffs/${await $.clock.now()}/${file.abs.replace(/^.*\//, "")}`;
+  await $.fs.write(left, text);
+
+  const argv = ["code", "-r", "--diff", left, file.abs];
+  // `code` is a .cmd script on Windows, which runs only through cmd.
+  const run = await $.process.run(info.platform === "windows" ? ["cmd", "/c", ...argv] : argv, { timeoutMs: 15_000 });
+
+  return run.exitCode === 0;
 }
 
 /** Compare reply texts with line endings and surrounding space ignored. */
@@ -244,9 +281,15 @@ export const register: Register = (on) => {
     const result = await next(e);
     if (!FILE_TOOLS.has(e.tool) || result.deny !== undefined || result.isError === true) return result;
 
-    const record = toRecord(e.tool, result.result, e.agentId === undefined ? "main" : "agent");
+    const record = toRecord(e.tool, result.result);
     if (record !== undefined) {
-      await update($, turn, (prev) => ({ ...(prev ?? { turnId: "" }), edits: [...(prev?.edits ?? []), record] }));
+      await update($, turn, (prev) => {
+        const edits = prev?.edits ?? [];
+        // Only the path's first record keeps the original content.
+        const kept = edits.some((one) => one.path === record.path) ? { ...record, original: null } : record;
+
+        return { ...(prev ?? { turnId: "" }), edits: [...edits, kept] };
+      });
     }
 
     return result;
@@ -283,6 +326,12 @@ export const register: Register = (on) => {
       update($, expanded, (keys) =>
         keys.includes(key) ? keys.filter((one) => one !== key) : [...keys, key].slice(-200),
       );
+    // In VS Code a file opens in the editor's diff view; elsewhere, or where that fails, it expands inline.
+    const pressFile = (key: string, file: FileChange) => async (press: UiPressArgument) => {
+      if (press.surface === "vscode" && (await openDiff($, file).catch(() => false))) return;
+      if (press.surface === "vscode") $.ui.toast("turn-diffs: couldn't open VS Code's diff view; showing the diff inline");
+      await toggle(key)();
+    };
     const { files } = summary;
     const pathWidth = Math.max(...files.map((one) => one.path.length));
     const addedWidth = Math.max(...files.map((one) => String(one.added).length));
@@ -290,25 +339,22 @@ export const register: Register = (on) => {
 
     const rows = files.map((file) => {
       const key = `${summary.turnId}|${file.path}`;
-      const tag = file.source === "main" ? "" : ` ${file.source}`;
 
       return (
         <Box flexDirection="column">
-          <Button key={key} plain dimColor onPress={toggle(key)}>
-            {`${file.path.padEnd(pathWidth)}  `}
+          <Box flexDirection="row" gap={2}>
+            <Box width={pathWidth} flexShrink={1}>
+              <Button key={key} plain dimColor label={file.path} onPress={pressFile(key, file)} />
+            </Box>
             {file.isBinary ? (
               <Text dimColor>binary</Text>
             ) : (
-              <Text color={ADDED_COLOR}>{`+${String(file.added).padStart(addedWidth)}`}</Text>
+              <Text>
+                <Text color={ADDED_COLOR}>{`+${String(file.added).padStart(addedWidth)}`}</Text>{" "}
+                <Text color={REMOVED_COLOR}>{`−${String(file.removed).padStart(removedWidth)}`}</Text>
+              </Text>
             )}
-            {file.isBinary ? "" : " "}
-            {file.isBinary ? (
-              ""
-            ) : (
-              <Text color={REMOVED_COLOR}>{`−${String(file.removed).padStart(removedWidth)}`}</Text>
-            )}
-            <Text dimColor>{tag}</Text>
-          </Button>
+          </Box>
           {open.has(key) ? (
             <Box paddingLeft={2}>
               {file.hunks === "" ? (
@@ -330,10 +376,12 @@ export const register: Register = (on) => {
         rows
       ) : (
         <Box flexDirection="column">
-          <Button key={allKey} plain dimColor onPress={toggle(allKey)}>
-            {`${files.length} files changed  `}
-            <Text color={ADDED_COLOR}>{`+${added}`}</Text> <Text color={REMOVED_COLOR}>{`−${removed}`}</Text>
-          </Button>
+          <Box flexDirection="row" gap={2}>
+            <Button key={allKey} plain dimColor label={`${files.length} files changed`} onPress={toggle(allKey)} />
+            <Text>
+              <Text color={ADDED_COLOR}>{`+${added}`}</Text> <Text color={REMOVED_COLOR}>{`−${removed}`}</Text>
+            </Text>
+          </Box>
           {open.has(allKey) ? <Box flexDirection="column">{rows}</Box> : null}
         </Box>
       );
