@@ -163,8 +163,9 @@ def check_streams(tasks, task_ids, errors, warnings):
         open_members = [m.get("id") for m in members.get(sid, []) if m.get("status") not in CLOSED]
         if s.get("status") in CLOSED and open_members:
             warnings.append(f"tasks.json {sid}: {s.get('status')} workstream with open tasks {', '.join(open_members)}")
-        if s.get("status") == "in_progress" and not any(m.get("next") for m in members.get(sid, [])):
-            warnings.append(f"tasks.json {sid}: workstream in_progress with no next task")
+        ms = members.get(sid, [])
+        if s.get("status") == "in_progress" and not any(m.get("next") or m.get("status") == "in_progress" for m in ms):
+            warnings.append(f"tasks.json {sid}: workstream in_progress with no next or in-progress task")
 
     # A workstream waits on its tasks as well as its depends_on, so a task that waits on its own workstream, directly
     # or through other items, forms a cycle.
