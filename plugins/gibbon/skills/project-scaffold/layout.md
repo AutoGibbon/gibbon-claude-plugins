@@ -251,11 +251,9 @@ Open questions come in two kinds:
 
 ## Interviews
 
-When a task or a charting session is an interview with the user, record the user's answers verbatim in an
-`interviews/` folder beside the workstream's detail doc, one file per task (`<task-id>.md`) or per chart
-(`<workstream-id>.md`), each answer under the question that prompted it. Create the file when the interview starts.
-The interview file is the record and the topic doc is the result: if they disagree, fix the topic doc. The
-`gibbon:interview` skill runs interviews.
+When a task or a charting session is an interview with the user, its results go straight into the topic doc it
+settles, quoting the user where their wording matters, and its open questions stay in that doc's "To settle" list.
+The `gibbon:interview` skill runs interviews.
 
 ## What `status.md` holds
 

@@ -8,7 +8,7 @@ Claude Code plugin for project state tracking.
 - `gibbon:wrap-up` - record session state and commit before starting a fresh session.
 - `gibbon:chart-workstream` - start a workstream whose route isn't clear yet: agree its goal, survey the area, create
   the tasks that can be stated now and list the rest as Not yet specified.
-- `gibbon:interview` - interview the user one question at a time, recording their answers verbatim and sending
+- `gibbon:interview` - interview the user one question at a time, writing each result into the doc it settles and sending
   questions of fact to background subagents.
 
 Hooks, in every project with `docs/state/`:

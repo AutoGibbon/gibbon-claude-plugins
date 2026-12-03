@@ -7,14 +7,14 @@ description: Chart a workstream whose route isn't clear yet, in a project with d
 
 Turn a loosely defined piece of work into a workstream whose next steps are clear: a goal, the tasks that can be
 stated now, and a written list of what can't be yet. Charting settles none of those tasks itself; they are worked
-one per session afterwards. Read "Workstreams", "Open questions" and "Interviews" in
+one per session afterwards. Read "Workstreams" and "Open questions" in
 `${CLAUDE_PLUGIN_ROOT}/skills/project-scaffold/layout.md` first.
 
 ## 1. Find the workstream
 
 - An existing workstream: read its item and tasks with
   `python -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/tasks.py" show <id>` and `deps <id>`, its detail doc, and the
-  findings and interview files they link to. Also read the docs it answers to and feeds: any its detail doc or
+  findings docs they link to. Also read the docs it answers to and feeds: any its detail doc or
   `CLAUDE.md` says to design or review against, such as a spec or design, at least their sections on the
   workstream's topics. Read them before the first question; the interview builds on what they already settle. If it
   already has a doc with a Not yet specified list, this chart refines it: propose changes to what's there rather than
@@ -23,8 +23,7 @@ one per session afterwards. Read "Workstreams", "Open questions" and "Interviews
 
 ## 2. Agree the goal
 
-Run the interview through the `gibbon:interview` skill, recorded in `interviews/<workstream-id>.md` beside the
-workstream's doc. Open with what the docs already settle in the area, in a few lines, so the user can correct a
+Run the interview through the `gibbon:interview` skill, with the workstream's doc as its topic doc. Open with what the docs already settle in the area, in a few lines, so the user can correct a
 misreading before the survey builds on it. Then start with the goal: agree the workstream's `done_when` before anything else, because it fixes what
 is in scope.
 
@@ -47,7 +46,7 @@ Not yet specified list.
 ## 4. Write it down
 
 - The workstream's doc: `docs/<workstream-id>/README.md`, from
-  `${CLAUDE_PLUGIN_ROOT}/skills/project-scaffold/templates/workstream.md`, so its `interviews/` folder sits beside it.
+  `${CLAUDE_PLUGIN_ROOT}/skills/project-scaffold/templates/workstream.md`.
 - A topic doc per task that needs one, beside the README, with a "To settle" list of the notes the task starts from.
 - In `tasks.json`, after the user agrees the list: the workstream item with `detail` pointing at the README, and the
   tasks, each with its `done_when`, `depends_on` and `detail` pointing at its topic doc or the README section it
