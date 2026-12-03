@@ -14,14 +14,18 @@ one per session afterwards. Read "Workstreams", "Open questions" and "Interviews
 
 - An existing workstream: read its item and tasks with
   `python -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/tasks.py" show <id>` and `deps <id>`, its detail doc, and the
-  findings and interview files they link to. If it already has a doc with a Not yet specified list, this chart
-  refines it: propose changes to what's there rather than starting over.
+  findings and interview files they link to. Also read the docs it answers to and feeds: any its detail doc or
+  `CLAUDE.md` says to design or review against, such as a spec or design, at least their sections on the
+  workstream's topics. Read them before the first question; the interview builds on what they already settle. If it
+  already has a doc with a Not yet specified list, this chart refines it: propose changes to what's there rather than
+  starting over.
 - A new workstream: agree its id and title with the user, and what it depends on.
 
 ## 2. Agree the goal
 
 Run the interview through the `gibbon:interview` skill, recorded in `interviews/<workstream-id>.md` beside the
-workstream's doc. Start with the goal: agree the workstream's `done_when` before anything else, because it fixes what
+workstream's doc. Open with what the docs already settle in the area, in a few lines, so the user can correct a
+misreading before the survey builds on it. Then start with the goal: agree the workstream's `done_when` before anything else, because it fixes what
 is in scope.
 
 ## 3. Survey the area
@@ -30,6 +34,9 @@ Carry on the interview broad rather than deep: cover the whole area the goal spa
 to find the decisions to come, the facts they wait on, and the first steps that can be taken now. Don't settle the
 decisions themselves; each becomes a task or stays in Not yet specified. Facts go to background subagents as the
 interview skill says.
+
+Follow an answer only far enough to state the decision it raises. Record that decision as a task's To settle item or
+a Not yet specified entry, and move to the next area.
 
 Sort what the survey finds by the test in "Open questions": a decision that can be stated precisely now is a task,
 even if it is blocked; one that can't stays in Not yet specified. Work past the goal goes in Out of scope.

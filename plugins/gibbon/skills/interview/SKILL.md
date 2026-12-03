@@ -13,8 +13,9 @@ built from. The user decides; Claude asks, records and looks up facts.
 - Know what the interview settles: the task's `done_when`, or the workstream's goal when charting. If there is
   neither, agree it with the user first, in one question.
 - Read what the interview touches: the task's `detail` doc and its "To settle" list, the workstream doc's "Not yet
-  specified" list, the open questions in the findings docs, and earlier interview files. Don't ask what is already
-  recorded.
+  specified" list, the open questions in the findings docs, earlier interview files, and the docs the project designs
+  or reviews against (as `CLAUDE.md` or the detail doc names them), at least their sections on the topic. Don't ask
+  what is already recorded.
 - Find the record file. In a project with `docs/state/`, it is `interviews/<task-id>.md`, or `<workstream-id>.md` for
   a chart, beside the workstream's detail doc, as "Interviews" in
   `${CLAUDE_PLUGIN_ROOT}/skills/project-scaffold/layout.md` says. Elsewhere, ask the user where it goes. Create it
@@ -33,8 +34,8 @@ built from. The user decides; Claude asks, records and looks up facts.
   record file and move on. Ask it again when the user says they're ready, or once the other questions are done; a
   question still deferred when the interview ends stays in that list for the next session. A question the user
   leaves unanswered without deferring it is treated the same way.
-- Follow the thread an answer opens before moving on, within what the interview settles. Note anything beyond that
-  for another task, or as out of scope.
+- Follow the thread an answer opens before moving on, within what the interview settles. When charting, the chart
+  skill limits this to stating the decision. Note anything beyond that for another task, or as out of scope.
 
 ## 3. Record as you go
 
