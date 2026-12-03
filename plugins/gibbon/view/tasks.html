@@ -156,14 +156,20 @@
       .task .info {
         padding-left: 20px;
       }
-      .open > .row {
+      /* Highlight rows the user opened; an item the filter expanded carries .filtered and keeps its plain row. */
+      .open:not(.filtered) > .row {
         background: var(--select);
       }
-      .target > .row {
+      .target > .row,
+      .open.target > .row {
         background: var(--target);
       }
       .hidden {
         display: none;
+      }
+      mark {
+        background: none;
+        color: var(--next);
       }
 
       .heading {
@@ -338,16 +344,57 @@
           const open = openIds.has(sec.dataset.id);
           let hits = 0;
           for (const task of sec.querySelectorAll(".task")) {
-            const hit = !q || matches(byId[task.dataset.id] || {});
+            const t = byId[task.dataset.id] || {};
+            const hit = !q || matches(t);
             task.classList.toggle("hidden", !hit);
             hits += hit;
+            const taskOpen = openIds.has(task.dataset.id);
+            // Open a task the filter matched only in fields its collapsed row doesn't show.
+            const taskExpanded = taskOpen || (q && hit && !String(t.id).toLowerCase().includes(q));
+            task.classList.toggle("open", taskExpanded);
+            task.classList.toggle("filtered", taskExpanded && !taskOpen);
+            task.querySelector(".info").classList.toggle("hidden", !taskExpanded);
           }
           const s = byId[sec.dataset.id];
           const shown = !q || hits > 0 || (s && matches(s));
           sec.classList.toggle("hidden", !shown);
           const expanded = q ? hits > 0 : open;
           sec.classList.toggle("open", expanded);
+          sec.classList.toggle("filtered", expanded && !open);
           sec.querySelector(".body").classList.toggle("hidden", !expanded);
+        }
+        markMatches(document.getElementById("root"), q);
+      }
+
+      // Wrap each case-insensitive occurrence of q in the row titles and field values under root in <mark>, after
+      // removing the marks of the previous filter.
+      function markMatches(root, q) {
+        for (const m of root.querySelectorAll("mark")) m.replaceWith(m.textContent);
+        root.normalize();
+        if (!q) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode: (n) =>
+            n.parentElement.closest(".title, .value") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+        });
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        for (const node of nodes) {
+          const text = node.nodeValue;
+          const lower = text.toLowerCase();
+          let i = lower.indexOf(q);
+          if (i < 0) continue;
+          const frag = document.createDocumentFragment();
+          let last = 0;
+          while (i >= 0) {
+            frag.append(text.slice(last, i));
+            const mark = document.createElement("mark");
+            mark.textContent = text.slice(i, i + q.length);
+            frag.append(mark);
+            last = i + q.length;
+            i = lower.indexOf(q, last);
+          }
+          frag.append(text.slice(last));
+          node.replaceWith(frag);
         }
       }
 
@@ -380,6 +427,7 @@
         const inner = block.querySelector(":scope > .body, :scope > .info");
         inner.classList.toggle("hidden", !open);
         block.classList.toggle("open", open);
+        block.classList.remove("filtered");
       }
 
       document.addEventListener("click", (e) => {
