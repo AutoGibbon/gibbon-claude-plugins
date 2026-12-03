@@ -1,6 +1,6 @@
 {
   "name": "gibbon",
-  "version": "0.6.21",
+  "version": "0.6.22",
   "license": "MIT",
   "description": "Project state tracking: scaffold a project, audit and migrate an existing one, wrap up a session, chart a workstream, and interview the user to settle decisions"
 }

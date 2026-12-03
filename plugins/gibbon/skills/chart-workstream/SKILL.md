@@ -13,12 +13,12 @@ one per session afterwards. Read "Workstreams" and "Open questions" in
 ## 1. Find the workstream
 
 - An existing workstream: read its item and tasks with
-  `python -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/tasks.py" show <id>` and `deps <id>`, its detail doc, and the
-  findings docs they link to. Also read the docs it answers to and feeds: any its detail doc or
-  `CLAUDE.md` says to design or review against, such as a spec or design, at least their sections on the
-  workstream's topics. Read them before the first question; the interview builds on what they already settle. If it
-  already has a doc with a Not yet specified list, this chart refines it: propose changes to what's there rather than
-  starting over.
+  `python -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/tasks.py" show <id>` and `deps <id>`, and its detail doc. Skim the
+  findings docs they link to and the docs the workstream answers to and feeds (any its detail doc or `CLAUDE.md` says
+  to design or review against, such as a spec or design) as the interview skill's set-up says: headings and open
+  lists first, a section only when a question needs it, and a subagent's list of what they decide when there are too
+  many to skim. If it already has a doc with a Not yet specified list, this chart refines it: propose changes to
+  what's there rather than starting over.
 - A new workstream: agree its id and title with the user, and what it depends on.
 
 ## 2. Agree the goal
