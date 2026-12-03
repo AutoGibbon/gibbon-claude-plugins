@@ -16,6 +16,7 @@ notes, git as the history, and a script that checks the environment at session s
 | Session start check | The gibbon plugin's `scripts/session_start.py`, which runs the plugin's `scripts/check_state.py`, run by the plugin's `SessionStart` hook | Script | Read-only |
 | The project's own environment checks | `tools/project_checks.py`: `check(root, env)` returns a message for each check that fails, or `(problems, notes)` or `(problems, notes, info)`: notes are raised with the user without failing the check, info is current state for Claude alone | Script | Read-only |
 | Task and test queries | The gibbon plugin's `scripts/tasks.py`: `list`, `show`, `deps` (what a task waits on and what waits on it), `streams` and `tests` | Script | Read-only |
+| Tasks view | `docs/state/.view/tasks.html`, a copy of the gibbon plugin's `view/tasks.html` that session start keeps current; the folder ignores itself in git | HTML | Never edited in the project |
 | Edit checks | The gibbon plugin's `PreToolUse` and `PostToolUse` hooks on edit and Bash calls that change `docs/state/` or `docs/status.md` | Hook | — |
 | Python in UTF-8 mode | `.claude/settings.json`: `"env": {"PYTHONUTF8": "1"}`, which Claude Code passes to every command and hook it runs in the project | JSON | Kept alongside any other settings the project has |
 
@@ -143,6 +144,16 @@ plan its tasks directly.
 
 Use only the fields shown in these schemas; `check_state.py` warns on others. Explanations, plans and paths go in the
 doc that `detail` points to, not in a JSON field.
+
+### Tasks view
+
+`docs/state/.view/tasks.html` shows `tasks.json` for the user to read beside the session: one collapsible section per
+workstream with its goal and done count, its tasks in `depends_on` order, the Next and Ready to start lists, and a
+filter on id, title and `done_when`. Clicking a task shows its other fields; clicking an id jumps to that item. The
+page reads `../tasks.json` itself and checks it every 30 seconds, so nothing regenerates it when tasks change.
+Browsers refuse that read from a `file://` page, so open it through a local server, such as VS Code's Live Preview
+extension ("Live Preview: Show Preview"). The session start check copies the plugin's `view/tasks.html` over it when
+the two differ, so change the plugin's file, not the project's copy.
 
 ## `tests.json`
 

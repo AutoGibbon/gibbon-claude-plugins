@@ -18,7 +18,8 @@ Hooks, in every project with `docs/state/`:
   and the project's `tools/project_checks.py` and deployed artefact hash results; `state` prints
   `scripts/check_state.py`'s validation and next tasks; `status` prints `docs/status.md`, cut to fit the cap with a
   note saying so. It prints the routine in full rather than a pointer to it, because Claude follows it more reliably
-  that way; don't shorten it to save context.
+  that way; don't shorten it to save context. The `routine` part also copies `view/tasks.html` into the project's
+  `docs/state/.view/` when it has changed: see Tasks view in `layout.md`.
 - `PreToolUse` runs `hooks/pre_state_stamp.py` before an `Edit`, `MultiEdit`, `Write` or `Bash` call: it records the
   state files' and `docs/status.md`'s modification times, and the text of `tasks.json` and `tests.json`.
 - `PostToolUse` runs `hooks/post_state_check.py` after the same calls, when one changed those files since the stamp.

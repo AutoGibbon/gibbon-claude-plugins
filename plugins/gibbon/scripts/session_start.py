@@ -7,7 +7,8 @@ PROJECT_DIR defaults to $CLAUDE_PROJECT_DIR, then the current directory. Exits 1
 section: routine (the session routine, git and environment), state (the state check) or status (docs/status.md, cut to
 fit the hook output limit); without it all three print. With --hook, as the gibbon plugin's SessionStart hooks run
 it with the hook input on stdin, prints nothing for a project without docs/state/ and always exits 0, because Claude
-Code adds a SessionStart hook's output to the session's context only when the hook exits 0. Reads only.
+Code adds a SessionStart hook's output to the session's context only when the hook exits 0. Writes only the tasks
+view, docs/state/.view/tasks.html, when the plugin's copy has changed.
 """
 
 import hashlib
@@ -30,6 +31,9 @@ SUPERSEDED_SCRIPTS = ("session_start.py", "check_state.py", "tasks.py")
 # the context is capped at HOOK_OUTPUT_LIMIT characters.
 PARTS = ("routine", "state", "status")
 STATUS_CUT = "[... rest of docs/status.md not shown]"
+# The tasks.json viewer, copied into each project's VIEW_DIR, which ignores itself in git.
+VIEW_SOURCE = PLUGIN_ROOT / "view" / "tasks.html"
+VIEW_DIR = Path("docs") / "state" / ".view"
 
 
 def run(root, *args):
@@ -125,6 +129,24 @@ def utf8_notes(root):
     ]
 
 
+def install_view(root):
+    """Copy VIEW_SOURCE into root's VIEW_DIR when the copy is missing or differs, with a .gitignore ignoring the whole
+    folder; return a note if it can't, or an empty list."""
+    view_dir = root / VIEW_DIR
+    try:
+        view_dir.mkdir(exist_ok=True)
+        ignore = view_dir / ".gitignore"
+        if not ignore.is_file():
+            ignore.write_text("*\n", encoding="utf-8")
+        target = view_dir / VIEW_SOURCE.name
+        source = VIEW_SOURCE.read_bytes()
+        if not target.is_file() or target.read_bytes() != source:
+            target.write_bytes(source)
+    except OSError as e:
+        return [f"can't install the tasks view in {VIEW_DIR.as_posix()}: {e}"]
+    return []
+
+
 def hook_source():
     """Return the SessionStart source (startup, resume, clear or compact) from the hook input on stdin, or ""."""
     try:
@@ -163,7 +185,7 @@ def print_routine(root, source, hook):
             problems += artefact_checks(root, env)
     for p in problems:
         print(f"  ! {p}")
-    notes += script_notes(root) + utf8_notes(root)
+    notes += script_notes(root) + utf8_notes(root) + install_view(root)
     for note in notes:
         print(f"  note: {note}")
     for line in info:

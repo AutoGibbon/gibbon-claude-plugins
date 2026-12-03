@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>tasks</title>
+    <!-- The gibbon plugin's view of docs/state/tasks.json. Session start copies it to docs/state/.view/; edits there are
+     overwritten. Open it through a local server such as VS Code's Live Preview: browsers block fetch on file://. -->
+    <style>
+      /* Colours from the Lichen Claude Code theme. */
+      :root {
+        --bg: #0b0d0c;
+        --hover: #101312;
+        --open: #0e1110;
+        --line: #161a19;
+        --select: #1b2d26;
+        --fg: #6c7a70;
+        --dim: #515c57;
+        --faint: #3c4641;
+        --ghost: #2a312e;
+        --todo: #515c57;
+        --next: #9e7b44;
+        --in_progress: #668357;
+        --blocked: #b45959;
+        --done: #3c4641;
+        --dropped: #2a312e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: var(--bg);
+        scrollbar-color: var(--ghost) var(--bg);
+        scrollbar-width: thin;
+      }
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--bg);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--ghost);
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--faint);
+      }
+      body {
+        color: var(--fg);
+        font:
+          13px/1.5 "IoskeleyMono Nerd Font Mono",
+          monospace;
+        margin: 0;
+        padding: 8px 6px 24px;
+      }
+      ::selection {
+        background: var(--select);
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+        border-bottom: 1px dotted var(--faint);
+      }
+      a:hover {
+        color: var(--fg);
+        border-bottom-color: var(--dim);
+      }
+      #filter {
+        width: 100%;
+        margin: 0 0 14px;
+        padding: 4px 0;
+        background: transparent;
+        color: var(--fg);
+        border: none;
+        border-bottom: 1px solid var(--line);
+        outline: none;
+        font: inherit;
+      }
+      #filter::placeholder {
+        color: var(--ghost);
+      }
+      #filter:focus {
+        border-bottom-color: var(--faint);
+      }
+      #error {
+        color: var(--blocked);
+        white-space: pre-wrap;
+        margin-bottom: 10px;
+      }
+      #meta {
+        color: var(--ghost);
+        font-size: 11px;
+        text-align: right;
+        margin-top: 18px;
+      }
+
+      .row {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+        padding: 5px 8px;
+        cursor: pointer;
+        border-radius: 3px;
+      }
+      .row:hover {
+        background: var(--hover);
+      }
+      .row .title {
+        flex: 1;
+        min-width: 0;
+      }
+      .row .state {
+        white-space: nowrap;
+        color: var(--dim);
+        font-size: 12px;
+      }
+      .dot {
+        display: inline-block;
+        font-size: 22px;
+        line-height: 0;
+        vertical-align: -3px;
+        margin-right: 5px;
+      }
+      .closed > .row .title {
+        color: var(--faint);
+      }
+
+      .stream {
+        border-bottom: 1px solid var(--line);
+      }
+      .stream > .row {
+        padding: 8px;
+      }
+      .stream.open {
+        background: var(--open);
+      }
+      .body {
+        padding: 0 0 10px 16px;
+      }
+      .task .row {
+        padding: 4px 8px;
+      }
+      .task.target > .row {
+        background: var(--select);
+      }
+      .hidden {
+        display: none;
+      }
+
+      .heading {
+        color: var(--dim);
+        padding: 6px 8px 4px;
+        margin-top: 4px;
+        border-top: 1px solid var(--line);
+      }
+      .heading .count {
+        color: var(--faint);
+        font-size: 11px;
+        margin-left: 8px;
+      }
+      .info {
+        color: var(--dim);
+        font-size: 12px;
+        padding: 2px 8px 10px;
+      }
+      .info ul {
+        margin: 2px 0 0;
+        padding-left: 16px;
+      }
+      .info .heading {
+        font-size: 13px;
+        padding: 6px 0 2px;
+      }
+      .info .heading:first-child {
+        border-top: none;
+        margin-top: 0;
+      }
+      .info ul {
+        margin: 0;
+      }
+      .info .value {
+        padding-bottom: 4px;
+      }
+      .info code {
+        font-family: inherit;
+        font-size: 11px;
+        color: var(--faint);
+      }
+    </style>
+  </head>
+  <body>
+    <input id="filter" type="search" placeholder="filter" spellcheck="false" />
+    <div id="error"></div>
+    <div id="root"></div>
+    <div id="meta"></div>
+    <script>
+      const SOURCE = "../tasks.json";
+      const POLL_MS = 30000;
+      const CLOSED = ["done", "dropped"];
+      const OTHER = "(other)";
+
+      let lastText = null;
+      let byId = {};
+      const openIds = new Set();
+
+      const esc = (s) =>
+        String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const isStream = (t) => t.kind === "workstream";
+      const isClosed = (t) => CLOSED.includes(t.status);
+
+      // Return the label and colour key a row's status shows: "next" for an open item marked next, else its status.
+      function stateOf(t) {
+        const key = t.next && !isClosed(t) ? "next" : t.status;
+        return (
+          `<span class="state" style="color: var(--${esc(key)}, var(--dim))"><span class="dot">·</span>` +
+          `${esc(String(key ?? "").replace("_", " "))}</span>`
+        );
+      }
+
+      // Order tasks so each comes after the tasks of the same list it depends on, keeping file order otherwise.
+      function dependencyOrder(tasks) {
+        const ids = new Set(tasks.map((t) => t.id));
+        const placed = new Set();
+        const out = [];
+        const visit = (t, path) => {
+          if (placed.has(t.id) || path.has(t.id)) return;
+          path.add(t.id);
+          for (const d of t.depends_on || []) {
+            if (ids.has(d))
+              visit(
+                tasks.find((x) => x.id === d),
+                path,
+              );
+          }
+          placed.add(t.id);
+          out.push(t);
+        };
+        tasks.forEach((t) => visit(t, new Set()));
+        return out;
+      }
+
+      const idLink = (id) => `<a href="#${esc(id)}" data-jump="${esc(id)}">${esc(id)}</a>`;
+      const links = (ids) => (ids || []).map(idLink).join(", ");
+      const list = (values) =>
+        values && values.length ? `<ul>${values.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>` : "";
+
+      function fields(t, extra) {
+        const waiting = Object.values(byId)
+          .filter((x) => (x.depends_on || []).includes(t.id))
+          .map((x) => x.id);
+        const rows = [
+          ...extra,
+          ["title", esc(t.title)],
+          ["done when", list(t.done_when)],
+          ["evidence", list(t.evidence)],
+          ["blocked by", esc(t.blocked_by)],
+          ["after", links(t.depends_on)],
+          ["before", links(waiting)],
+          ["detail", t.detail ? `<code>${esc(t.detail)}</code>` : ""],
+          ["updated", esc(t.updated)],
+        ].filter(([, v]) => v);
+        return rows.map(([k, v]) => `<div class="heading">${k}</div><div class="value">${v}</div>`).join("");
+      }
+
+      function taskBlock(t) {
+        const open = openIds.has(t.id);
+        return `
+    <div class="task${isClosed(t) ? " closed" : ""}" id="${esc(t.id)}" data-id="${esc(t.id)}">
+      <div class="row"><span class="title">${esc(t.id)}</span>${stateOf(t)}</div>
+      <div class="info${open ? "" : " hidden"}">${fields(t, [])}</div>
+    </div>`;
+      }
+
+      function streamBlock(s, tasks) {
+        const id = s ? s.id : OTHER;
+        const open = openIds.has(id);
+        const done = tasks.filter((t) => t.status === "done").length;
+        const live = tasks.filter((t) => !isClosed(t)).length;
+        const title = s ? s.id : "Other";
+        const state = s ? stateOf(s) : `<span class="state">${live} open</span>`;
+        const info = s ? fields(s, []) : "";
+        const closed = s ? isClosed(s) : live === 0;
+        return `
+    <div class="stream${closed ? " closed" : ""}${open ? " open" : ""}" id="${s ? esc(s.id) : ""}" data-id="${esc(id)}">
+      <div class="row"><span class="title">${esc(title)}</span>${state}</div>
+      <div class="body${open ? "" : " hidden"}">
+        ${info ? `<div class="info">${info}</div>` : ""}
+        <div class="heading">tasks <span class="count">${done} of ${tasks.length} done</span></div>
+        ${dependencyOrder(tasks).map(taskBlock).join("")}
+      </div>
+    </div>`;
+      }
+
+      function render(data) {
+        const items = Array.isArray(data.items) ? data.items : [];
+        byId = Object.fromEntries(items.map((t) => [t.id, t]));
+        const work = items.filter((t) => !isStream(t));
+        const blocks = items.filter(isStream).map((s) =>
+          streamBlock(
+            s,
+            work.filter((t) => t.workstream === s.id),
+          ),
+        );
+        const others = work.filter((t) => !isStream(byId[t.workstream] || {}));
+        if (others.length) blocks.push(streamBlock(null, others));
+        document.getElementById("root").innerHTML = blocks.join("");
+        applyFilter();
+      }
+
+      function applyFilter() {
+        const q = document.getElementById("filter").value.trim().toLowerCase();
+        const matches = (t) => [t.id, t.title, ...(t.done_when || [])].join(" ").toLowerCase().includes(q);
+        for (const sec of document.querySelectorAll(".stream")) {
+          const open = openIds.has(sec.dataset.id);
+          let hits = 0;
+          for (const task of sec.querySelectorAll(".task")) {
+            const hit = !q || matches(byId[task.dataset.id] || {});
+            task.classList.toggle("hidden", !hit);
+            hits += hit;
+          }
+          const s = byId[sec.dataset.id];
+          const shown = !q || hits > 0 || (s && matches(s));
+          sec.classList.toggle("hidden", !shown);
+          const expanded = q ? hits > 0 : open;
+          sec.classList.toggle("open", expanded);
+          sec.querySelector(".body").classList.toggle("hidden", !expanded);
+        }
+      }
+
+      async function load() {
+        const err = document.getElementById("error");
+        try {
+          const res = await fetch(SOURCE, { cache: "no-store" });
+          if (!res.ok) throw new Error(`${SOURCE}: HTTP ${res.status}`);
+          const text = await res.text();
+          if (text !== lastText) {
+            const data = JSON.parse(text);
+            lastText = text;
+            render(data);
+          }
+          err.textContent = "";
+          document.getElementById("meta").textContent = `read ${new Date().toLocaleTimeString()}`;
+        } catch (e) {
+          err.textContent =
+            location.protocol === "file:"
+              ? "Browsers block reading tasks.json from a file:// page. Open this page through a local server, such as " +
+                "VS Code's Live Preview."
+              : `Can't load ${SOURCE}: ${e.message}`;
+        }
+      }
+
+      function toggle(block) {
+        const id = block.dataset.id;
+        const open = !openIds.has(id);
+        open ? openIds.add(id) : openIds.delete(id);
+        const inner = block.querySelector(":scope > .body, :scope > .info");
+        inner.classList.toggle("hidden", !open);
+        block.classList.toggle("open", open);
+      }
+
+      document.addEventListener("click", (e) => {
+        const jump = e.target.closest("[data-jump]");
+        if (jump) {
+          e.preventDefault();
+          const target = document.getElementById(jump.dataset.jump);
+          if (!target) return;
+          const sec = target.closest(".stream");
+          if (sec && sec !== target && !openIds.has(sec.dataset.id)) toggle(sec);
+          document.querySelectorAll(".target").forEach((r) => r.classList.remove("target"));
+          target.classList.add("target");
+          target.scrollIntoView({ block: "center" });
+          return;
+        }
+        if (e.target.closest(".info")) return;
+        const row = e.target.closest(".row");
+        if (row) toggle(row.parentElement);
+      });
+
+      document.getElementById("filter").addEventListener("input", applyFilter);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) load();
+      });
+      load();
+      setInterval(load, POLL_MS);
+    </script>
+  </body>
+</html>
