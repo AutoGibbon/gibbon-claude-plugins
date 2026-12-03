@@ -209,9 +209,10 @@
       const isStream = (t) => t.kind === "workstream";
       const isClosed = (t) => CLOSED.includes(t.status);
 
-      // Return the label and colour key a row's status shows: "next" for an open item marked next, else its status.
+      // Return the label and colour key a row's status shows: "next" for an open item marked next and not in progress,
+      // else its status.
       function stateOf(t) {
-        const key = t.next && !isClosed(t) ? "next" : t.status;
+        const key = t.next && !isClosed(t) && t.status !== "in_progress" ? "next" : t.status;
         return (
           `<span class="state" style="color: var(--${esc(key)}, var(--dim))"><span class="dot">·</span>` +
           `${esc(String(key ?? "").replace("_", " "))}</span>`
