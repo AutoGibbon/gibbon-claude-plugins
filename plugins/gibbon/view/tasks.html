@@ -210,6 +210,15 @@
       .task .info .value {
         background: var(--task-inset);
       }
+      .copy {
+        float: right;
+        cursor: pointer;
+        color: var(--faint);
+        border-bottom: 1px dotted var(--ghost);
+      }
+      .copy:hover {
+        color: var(--fg);
+      }
       .info code {
         font-family: inherit;
         font-size: 11px;
@@ -297,7 +306,7 @@
         return `
     <div class="task${isClosed(t) ? " closed" : ""}" id="${esc(t.id)}" data-id="${esc(t.id)}">
       <div class="row"><span class="title">${esc(t.id)}</span>${stateOf(t)}</div>
-      <div class="info${open ? "" : " hidden"}">${fields(t, [])}</div>
+      <div class="info${open ? "" : " hidden"}">${isClosed(t) ? "" : '<span class="copy" data-copy>copy prompt</span>'}${fields(t, [])}</div>
     </div>`;
       }
 
@@ -430,7 +439,33 @@
         block.classList.remove("filtered");
       }
 
+      // Put text on the clipboard, falling back to a hidden textarea and execCommand where the Clipboard API is blocked,
+      // as in embedded webviews.
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.append(area);
+          area.select();
+          document.execCommand("copy");
+          area.remove();
+        }
+      }
+
       document.addEventListener("click", (e) => {
+        const copy = e.target.closest("[data-copy]");
+        if (copy) {
+          const t = byId[copy.closest(".task").dataset.id] || {};
+          copyText(`Start task \`${t.id}\`: ${t.title}`).then(() => {
+            copy.textContent = "copied";
+            setTimeout(() => (copy.textContent = "copy prompt"), 1500);
+          });
+          return;
+        }
         const jump = e.target.closest("[data-jump]");
         if (jump) {
           e.preventDefault();
