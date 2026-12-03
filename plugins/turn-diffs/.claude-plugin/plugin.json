@@ -1,0 +1,7 @@
+{
+  "name": "turn-diffs",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Lists the files each turn changed under Claude's reply, file tools and shell commands alike, each expandable to its diff",
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,129 @@
+import { expect, test } from "claude-code/testing";
+import type { TestOn } from "claude-code/testing";
+
+const REPLY = (text: string, surface: "terminal" | "desktop" | "vscode" | "mobile") =>
+  ({
+    plugin: "turn-diffs",
+    component: "AssistantMessage",
+    requestId: "m1",
+    surface,
+    props: { text, isFirstOfReply: true },
+  }) as const;
+
+const EDIT = (filePath: string, lines: string[]) => ({
+  result: {
+    filePath,
+    oldString: "a",
+    newString: "b",
+    originalFile: "a\n",
+    structuredPatch: [{ oldStart: 1, oldLines: 1, newStart: 1, newLines: 1, lines }],
+    userModified: false,
+    replaceAll: false,
+  },
+});
+
+/** Stand in for the engine and a git repository at /repo whose turn changed `changed`, as `{ rel: [added, removed] }`. */
+function engine(on: TestOn, changed: Record<string, [number, number]>) {
+  let trees = 0;
+  on("session.start", (_, e) => ({ cwd: e.cwd }));
+  on("session.cwd", () => ({ value: "/repo" }));
+  on("session.info", () => ({
+    value: { transcriptPath: "/t/s1.jsonl", configRoot: "/home/.claude", scratchpadDir: "/tmp/scratch" },
+  }));
+  on("clock.sleep", () => ({ value: undefined }));
+  on("fs.copy", () => ({ value: undefined }));
+  on("fs.remove", () => ({ value: undefined }));
+  on("turn.start", (_, e) => ({ turnId: e.turnId }));
+  on("turn.complete", (_, e) => ({ text: e.answer }));
+  on("ui.render", ($, e) => {
+    const { Text } = $.ui.resolve(e);
+
+    return <Text>reply</Text>;
+  });
+  on("process.run", (_, e) => {
+    const args = e.argv.slice(3);
+    const ok = (stdout: string) => ({
+      value: { exitCode: 0, stdout, stderr: "", isStdoutTruncated: false, isStderrTruncated: false },
+    });
+    if (args[0] === "rev-parse") return ok("/repo\n/repo/.git/index\n/repo/.git/turn-diffs-s1.index\n");
+    if (args[0] === "write-tree") return ok(`tree${(trees += 1)}\n`);
+    if (args[0] === "diff" && args.includes("--numstat")) {
+      return ok(
+        Object.entries(changed)
+          .map(([rel, [a, r]]) => `${a}\t${r}\t${rel}\0`)
+          .join(""),
+      );
+    }
+    if (args[0] === "diff") {
+      return ok(
+        Object.keys(changed)
+          .map(
+            (rel) => `diff --git a/${rel} b/${rel}\r\n--- a/${rel}\r\n+++ b/${rel}\r\n@@ -1 +1 @@\r\n-old\r\n+new\r\n`,
+          )
+          .join(""),
+      );
+    }
+    if (args[0] === "check-ignore") return { value: { ...ok("").value, exitCode: 1 } };
+
+    return ok("");
+  });
+}
+
+test("a turn's file-tool, subagent and shell changes are listed under its reply, each expandable", async ($, on) => {
+  engine(on, { "src/a.ts": [1, 1], "build.sh": [1, 1] });
+  on("tool.call", (_, e) => {
+    if (e.tool === "Edit") return EDIT(e.file_path, ["-old", "+new"]);
+
+    return { result: {} };
+  });
+
+  await $.session.start({ cwd: "/repo", surface: "terminal", isInteractive: true });
+  await $.turn.start({ text: "go", turnId: "t1" });
+  await $.tool.call({ tool: "Edit", file_path: "/repo/src/a.ts", old_string: "old", new_string: "new" });
+  await $.tool.call({ tool: "Edit", file_path: "/other/b.txt", old_string: "old", new_string: "new", agentId: "a1" });
+  await $.tool.call({
+    tool: "Edit",
+    file_path: "/home/.claude/projects/x/memory/m.md",
+    old_string: "o",
+    new_string: "n",
+  });
+  await $.tool.call({ tool: "Bash", command: "./build.sh", description: "Build" });
+  await $.turn.complete({ answer: "Done.\r\n", durationMs: 10, isAborted: false, turnId: "t1", reason: "answer" });
+
+  for (const surface of ["terminal", "desktop", "vscode", "mobile"] as const) {
+    const ui = await $.ui.mount(REPLY("Done.", surface));
+
+    expect((await ui.find({ type: "Text", text: "reply" }))?.text).toBe("reply");
+    const keys = (await ui.findAll({ type: "Button" })).map((one) => one.props.key);
+    expect(keys).toEqual(["t1|src/a.ts", "t1|build.sh", "t1|/other/b.txt"]);
+    expect(await ui.find({ type: "Text", text: " other" })).toBeDefined();
+    expect(await ui.find({ type: "Text", text: " agent" })).toBeDefined();
+    expect(await ui.find({ type: "Code" })).toBeUndefined();
+
+    await ui.press({ key: "t1|src/a.ts" });
+    const code = await ui.find({ type: "Code" });
+    expect(code?.props.source).toBe("@@ -1 +1 @@\n-old\n+new");
+    await ui.press({ key: "t1|src/a.ts" });
+    await ui.unmount();
+  }
+
+  const other = await $.ui.mount(REPLY("Something else.", "terminal"));
+  expect(await other.findAll({ type: "Button" })).toHaveLength(0);
+  await other.unmount();
+});
+
+test("more than five files collapse into one line that expands to the list", async ($, on) => {
+  engine(on, Object.fromEntries(["a", "b", "c", "d", "e", "f"].map((name) => [`${name}.txt`, [1, 1]])));
+  on("tool.call", () => ({ result: {} }));
+
+  await $.session.start({ cwd: "/repo", surface: "vscode", isInteractive: true });
+  await $.turn.start({ text: "go", turnId: "t2" });
+  await $.tool.call({ tool: "Bash", command: "./gen.sh", description: "Generate" });
+  await $.turn.complete({ answer: "Generated.", durationMs: 10, isAborted: false, turnId: "t2", reason: "answer" });
+
+  const ui = await $.ui.mount(REPLY("Generated.", "vscode"));
+  expect((await ui.findAll({ type: "Button" })).map((one) => one.props.key)).toEqual(["t2|*"]);
+  await ui.press({ key: "t2|*" });
+  expect(await ui.findAll({ type: "Button" })).toHaveLength(7);
+  await ui.unmount();
+});

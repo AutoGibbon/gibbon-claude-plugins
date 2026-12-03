@@ -4,6 +4,7 @@
   "plugins": [
     { "name": "gibbon", "source": "./plugins/gibbon" },
     { "name": "bg-tasks", "source": "./plugins/bg-tasks" },
-    { "name": "usage-meter", "source": "./plugins/usage-meter" }
+    { "name": "usage-meter", "source": "./plugins/usage-meter" },
+    { "name": "turn-diffs", "source": "./plugins/turn-diffs" }
   ]
 }
