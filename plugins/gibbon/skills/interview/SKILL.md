@@ -76,5 +76,5 @@ decides; Claude asks, records and looks up facts.
   changes; drop any the user rejects.
 - When the interview stops before its `done_when` is met, leave the open questions in the topic doc's "To settle"
   list, with any proposal the user hasn't answered, so the next session can carry on from there.
-- In a project with `docs/state/`, the task's `evidence` names the topic doc sections it filled and the date the user
-  confirmed the read-back. Then suggest `gibbon:wrap-up`.
+- In a project with `docs/state/`, the task's `evidence` names the topic doc sections it filled and that the user 
+  accepted the read-back. Then suggest `gibbon:wrap-up`.
