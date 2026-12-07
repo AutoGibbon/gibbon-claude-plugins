@@ -211,7 +211,8 @@ the two differ, so change the plugin's file, not the project's copy.
 - `facts`: values `tools/project_checks.py` compares against, such as a game build, a tool version or a service URL,
   and reference values tests or releases depend on, such as installed DLC, a test save or the released version.
 - `artefacts`: the session start check compares `built` and `deployed` by hash when both are set, so a stale deploy
-  shows before a test.
+  shows before a test. An optional `ignore` list of file name globs leaves out files a tool adds beside a deployed
+  folder, such as a mod manager's backups.
 - `installed`: tools, mods or services outside the repo that change results.
 
 ## Writing a test

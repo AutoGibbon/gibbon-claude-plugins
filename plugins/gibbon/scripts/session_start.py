@@ -11,6 +11,7 @@ Code adds a SessionStart hook's output to the session's context only when the ho
 view, docs/state/.view/tasks.html, when the plugin's copy has changed.
 """
 
+import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -45,11 +46,18 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def tree_hashes(path):
-    """Return {relative path: sha256} for every file under path, or for path itself if it is a file."""
+def tree_hashes(path, ignore=()):
+    """Return {relative path: sha256} for every file under path, or for path itself if it is a file.
+
+    Files whose name matches a glob in ignore are left out.
+    """
     if path.is_file():
         return {"": sha256(path)}
-    return {str(p.relative_to(path)).replace("\\", "/"): sha256(p) for p in path.rglob("*") if p.is_file()}
+    return {
+        str(p.relative_to(path)).replace("\\", "/"): sha256(p)
+        for p in path.rglob("*")
+        if p.is_file() and not any(fnmatch.fnmatch(p.name, g) for g in ignore)
+    }
 
 
 def artefact_checks(root, env):
@@ -65,7 +73,7 @@ def artefact_checks(root, env):
             problems.append(f"{a['name']}: build output {built} missing")
         elif not d.exists():
             problems.append(f"{a['name']}: not deployed at {deployed}")
-        elif tree_hashes(b) != tree_hashes(d):
+        elif tree_hashes(b, a.get("ignore", ())) != tree_hashes(d, a.get("ignore", ())):
             problems.append(f"{a['name']}: deployed copy differs from {built}")
     return problems
 
