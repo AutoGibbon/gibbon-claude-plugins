@@ -24,9 +24,15 @@ const EDIT = (filePath: string, lines: string[]) => ({
 
 /**
  * Stand in for the engine and a git repository at /repo whose turn changed `changed`, as `{ rel: [added, removed] }`,
- * with `code` exiting `codeExit`; returns the commands run and the files written.
+ * with `code` exiting `codeExit` and the session in `cwd`, which git ignores unless it is /repo; returns the commands
+ * run and the files written.
  */
-function engine(on: Parameters<TestBody>[1], changed: Record<string, [number, number]>, codeExit = 0) {
+function engine(
+  on: Parameters<TestBody>[1],
+  changed: Record<string, [number, number]>,
+  codeExit = 0,
+  cwd = "/repo",
+) {
   let trees = 0;
   const ran: string[][] = [];
   const written = new Map<string, string>();
@@ -38,7 +44,7 @@ function engine(on: Parameters<TestBody>[1], changed: Record<string, [number, nu
     return { value: undefined };
   });
   on("session.start", (_, e) => ({ cwd: e.cwd }));
-  on("session.cwd", () => ({ value: "/repo" }));
+  on("session.cwd", () => ({ value: cwd }));
   on("session.info", () => ({
     value: { transcriptPath: "/t/s1.jsonl", configRoot: "/home/.claude", scratchpadDir: "/tmp/scratch" },
   }));
@@ -59,6 +65,7 @@ function engine(on: Parameters<TestBody>[1], changed: Record<string, [number, nu
       value: { exitCode: 0, stdout, stderr: "", isStdoutTruncated: false, isStderrTruncated: false },
     });
     if (args[0] === "rev-parse") return ok("/repo\n/repo/.git/index\n/repo/.git/turn-diffs-s1.index\n");
+    if (args[0] === "add" && args.includes(".") && cwd !== "/repo") return { value: { ...ok("").value, exitCode: 1 } };
     if (args[0] === "write-tree") return ok(`tree${(trees += 1)}\n`);
     if (args[0] === "diff" && args.includes("--numstat")) {
       return ok(
@@ -184,5 +191,19 @@ test("a failed `code --diff` shows the diff inline", async ($, on) => {
   const ui = await $.ui.mount(REPLY("Fixed.", "vscode"));
   await ui.press({ key: "t4|src/a.ts" });
   expect(await ui.find({ type: "Code" })).toBeDefined();
+  await ui.unmount();
+});
+
+test("a shell change is listed when the working directory is one git ignores", async ($, on) => {
+  engine(on, { "src/a.ts": [1, 1] }, 0, "/repo/scratch");
+  on("tool.call", () => ({ result: {} }));
+
+  await $.session.start({ cwd: "/repo/scratch", surface: "terminal", isInteractive: true });
+  await $.turn.start({ text: "go", turnId: "t5" });
+  await $.tool.call({ tool: "Bash", command: "./fix.sh", description: "Fix" });
+  await $.turn.complete({ answer: "Fixed.", durationMs: 10, isAborted: false, turnId: "t5", reason: "answer" });
+
+  const ui = await $.ui.mount(REPLY("Fixed.", "terminal"));
+  expect((await ui.findAll({ type: "Button" })).map((one) => one.props.key)).toEqual(["t5|/repo/src/a.ts"]);
   await ui.unmount();
 });

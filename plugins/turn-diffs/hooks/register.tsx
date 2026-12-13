@@ -89,24 +89,29 @@ async function findRepo($: EngineInterface): Promise<Repo | undefined> {
   return { root: norm(root), index, scratch };
 }
 
-/** Snapshot the working directory's files, untracked included, into a tree, leaving the real index alone. */
+/** Snapshot the repository's files, untracked included, into a tree, leaving the real index alone. */
 async function snapshot($: EngineInterface, repo: Repo): Promise<string | undefined> {
   // A copy of the real index lets `git add` skip hashing files whose stat data is unchanged.
   await $.fs.copy(repo.index, repo.scratch).catch(() => undefined);
   const env = { GIT_INDEX_FILE: repo.scratch };
-  if ((await git($, ["add", "-A", "--", "."], env)).exitCode !== 0) return undefined;
-  const tree = await git($, ["write-tree"], env);
+  try {
+    // `:/` is the repository root; `.` makes `git add` fail when the working directory is ignored.
+    if ((await git($, ["add", "-A", "--", ":/"], env)).exitCode !== 0) return undefined;
+    const tree = await git($, ["write-tree"], env);
 
-  return tree.exitCode === 0 ? tree.stdout.trim() : undefined;
+    return tree.exitCode === 0 ? tree.stdout.trim() : undefined;
+  } finally {
+    await $.fs.remove(repo.scratch).catch(() => undefined);
+  }
 }
 
 /** One file of a tree diff, keyed by its absolute normalized path. */
 type TreeChange = { rel: string; added: number; removed: number; isBinary: boolean; hunks: string };
 
-/** Diff the trees `from` and `to` under the working directory, by absolute normalized path. */
+/** Diff the trees `from` and `to` across the repository, by absolute normalized path. */
 async function diffTrees($: EngineInterface, repo: Repo, from: string, to: string) {
   const changes = new Map<string, TreeChange>();
-  const stat = await git($, ["diff", "--numstat", "-z", "--no-renames", from, to, "--", "."]);
+  const stat = await git($, ["diff", "--numstat", "-z", "--no-renames", from, to, "--", ":/"]);
   if (stat.exitCode !== 0) return changes;
   for (const record of stat.stdout.split("\0")) {
     const [added, removed, ...rest] = record.split("\t");
@@ -122,7 +127,7 @@ async function diffTrees($: EngineInterface, repo: Repo, from: string, to: strin
     });
   }
 
-  const patch = await git($, ["diff", "--no-color", "--no-ext-diff", "--no-renames", "-U3", from, to, "--", "."]);
+  const patch = await git($, ["diff", "--no-color", "--no-ext-diff", "--no-renames", "-U3", from, to, "--", ":/"]);
   for (const chunk of patch.stdout.split(/^diff --git /m)) {
     const to = /^\+\+\+ (?:b\/)?(.*)$/m.exec(chunk)?.[1];
     const from = /^--- (?:a\/)?(.*)$/m.exec(chunk)?.[1];
@@ -158,7 +163,6 @@ async function collect($: EngineInterface, open: OpenTurn): Promise<FileChange[]
     repo === undefined || endTree === undefined || open.startTree === undefined
       ? undefined
       : await diffTrees($, repo, open.startTree, endTree);
-  if (repo !== undefined) await $.fs.remove(repo.scratch).catch(() => undefined);
 
   const files: FileChange[] = [];
   for (const [path, change] of tree ?? []) {
@@ -174,9 +178,9 @@ async function collect($: EngineInterface, open: OpenTurn): Promise<FileChange[]
 
   for (const [path, list] of edits) {
     if (tree?.has(path) || isHidden(path)) continue;
-    // The snapshot covers the working directory: a file in it the tree diff left out ended as it began,
+    // The snapshot covers the repository: a file in it the tree diff left out ended as it began,
     // unless git ignores it.
-    if (tree !== undefined && path.startsWith(`${cwd}/`)) {
+    if (tree !== undefined && repo !== undefined && path.startsWith(`${repo.root}/`)) {
       const ignored = await git($, ["check-ignore", "-q", "--", path]).catch(() => undefined);
       if (ignored?.exitCode !== 0) continue;
     }

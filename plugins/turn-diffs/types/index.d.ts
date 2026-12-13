@@ -16,7 +16,7 @@ export type Before = { tree: string; rel: string } | { text: string };
 /** The main loop's turn in progress. */
 export type OpenTurn = {
   turnId: string;
-  /** The `git write-tree` id of the working directory at turn start; absent outside git or when the snapshot failed. */
+  /** The `git write-tree` id of the repository at turn start; absent outside git or when the snapshot failed. */
   startTree?: string;
   edits: EditRecord[];
 };

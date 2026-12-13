@@ -7,8 +7,8 @@ Claude Code plugins, one folder each under `plugins/`:
 - `bg-tasks` - a band above the prompt listing running background tasks and subagents, and scheduled prompts.
 - [`usage-meter`](plugins/usage-meter/README.md) - a line above the prompt with chat fullness, plan limits and cache
   warmth, a hold before sending to a cold chat, and `/keepwarm` to keep the cache warm while idle.
-- `turn-diffs` - under Claude's reply, the files the turn changed (file tools, subagents, and shell commands inside the
-  working directory's git repo), each expandable to its diff.
+- `turn-diffs` - under Claude's reply, the files the turn changed (file tools, subagents, and shell commands anywhere in
+  the working directory's git repo), each expandable to its diff.
 
 ## Install
 
