@@ -23,7 +23,7 @@ export type OpenTurn = {
 
 /** One changed file of a finished turn, as the summary lists it. */
 export type FileChange = {
-  /** Path as shown: relative to the session's working directory where inside it, else absolute. */
+  /** Path as shown: relative to the repository root, or to the working directory without a snapshot; else absolute. */
   path: string;
   added: number;
   removed: number;

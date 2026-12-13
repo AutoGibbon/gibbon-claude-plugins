@@ -204,6 +204,6 @@ test("a shell change is listed when the working directory is one git ignores", a
   await $.turn.complete({ answer: "Fixed.", durationMs: 10, isAborted: false, turnId: "t5", reason: "answer" });
 
   const ui = await $.ui.mount(REPLY("Fixed.", "terminal"));
-  expect((await ui.findAll({ type: "Button" })).map((one) => one.props.key)).toEqual(["t5|/repo/src/a.ts"]);
+  expect((await ui.findAll({ type: "Button" })).map((one) => one.props.key)).toEqual(["t5|src/a.ts"]);
   await ui.unmount();
 });

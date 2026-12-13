@@ -142,7 +142,6 @@ async function diffTrees($: EngineInterface, repo: Repo, from: string, to: strin
 
 /** List the files the finished turn `open` changed, net per file inside the repository, per call outside it. */
 async function collect($: EngineInterface, open: OpenTurn): Promise<FileChange[]> {
-  const cwd = norm(await $.session.cwd());
   const info = await $.session.info();
   const hidden = [
     info.scratchpadDir,
@@ -152,7 +151,6 @@ async function collect($: EngineInterface, open: OpenTurn): Promise<FileChange[]
     .filter((one): one is string => one !== undefined && one !== "")
     .map((one) => `${norm(one).toLowerCase()}/`);
   const isHidden = (path: string) => hidden.some((one) => path.toLowerCase().startsWith(one));
-  const shown = (path: string) => (path.startsWith(`${cwd}/`) ? path.slice(cwd.length + 1) : path);
 
   const edits = new Map<string, EditRecord[]>();
   for (const one of open.edits) edits.set(one.path, [...(edits.get(one.path) ?? []), one]);
@@ -163,6 +161,9 @@ async function collect($: EngineInterface, open: OpenTurn): Promise<FileChange[]
     repo === undefined || endTree === undefined || open.startTree === undefined
       ? undefined
       : await diffTrees($, repo, open.startTree, endTree);
+
+  const base = repo !== undefined && tree !== undefined ? repo.root : norm(await $.session.cwd());
+  const shown = (path: string) => (path.startsWith(`${base}/`) ? path.slice(base.length + 1) : path);
 
   const files: FileChange[] = [];
   for (const [path, change] of tree ?? []) {
