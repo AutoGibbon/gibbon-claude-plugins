@@ -207,3 +207,37 @@ test("a shell change is listed when the working directory is one git ignores", a
   expect((await ui.findAll({ type: "Button" })).map((one) => one.props.key)).toEqual(["t5|src/a.ts"]);
   await ui.unmount();
 });
+
+test("paths are coloured by the first folder where they differ, and the collapsed line counts each", async ($, on) => {
+  const names = ["p/a/x/1.ts", "p/a/2.ts", "p/b/3.ts", "p/c/4.ts", "p/d/5.ts", "p/e/6.ts", "p/f/7.ts", "p/8.ts"];
+  engine(on, Object.fromEntries(names.map((name) => [name, [1, 1]])));
+  on("tool.call", () => ({ result: {} }));
+
+  await $.session.start({ cwd: "/repo", surface: "terminal", isInteractive: true });
+  await $.turn.start({ text: "go", turnId: "t6" });
+  await $.tool.call({ tool: "Bash", command: "./gen.sh", description: "Generate" });
+  await $.turn.complete({ answer: "Spread.", durationMs: 10, isAborted: false, turnId: "t6", reason: "answer" });
+
+  for (const surface of ["terminal", "desktop", "vscode", "mobile"] as const) {
+    const ui = await $.ui.mount(REPLY("Spread.", surface));
+    const texts = async () => (await ui.findAll({ type: "Text" })).map((one) => one.text);
+    expect(await texts()).toContain("a 2");
+    // The sixth area has no colour left, so it counts as other, with the file above the areas.
+    expect(await texts()).toContain("other 2");
+
+    await ui.press({ key: "t6|*" });
+    const colored = (await ui.findAll({ type: "Text" })).filter((one) => one.text.endsWith("/") && one.props.color);
+    expect(colored.map((one) => [one.text, one.props.color])).toEqual([
+      ["a/", "ide"],
+      ["a/", "ide"],
+      ["b/", "warning"],
+      ["c/", "autoAccept"],
+      ["d/", "planMode"],
+      ["e/", "bashBorder"],
+    ]);
+    const button = await ui.find({ type: "Button", key: "t6|p/a/x/1.ts" });
+    expect(button?.text).toBe("p/a/x/1.ts");
+    await ui.press({ key: "t6|*" });
+    await ui.unmount();
+  }
+});

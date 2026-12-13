@@ -20,6 +20,8 @@ const SNAPSHOT_WAIT_MS = 5_000;
 // Theme keys, so the counts follow the person's theme on every surface.
 const ADDED_COLOR = "success";
 const REMOVED_COLOR = "error";
+// Colours of the areas a turn changed, in list order; red and green stay with the counts.
+const AREA_COLORS = ["ide", "warning", "autoAccept", "planMode", "bashBorder"] as const;
 
 // The turn-start snapshot in flight; a tool call waits for it so the snapshot predates the turn's changes.
 let pending: Promise<void> | undefined;
@@ -255,6 +257,37 @@ async function openDiff($: EngineInterface, file: FileChange): Promise<boolean> 
   return run.exitCode === 0;
 }
 
+/** A folder that sets a turn's files apart, with its colour and how many of the files it holds. */
+type Area = { name: string; color: (typeof AREA_COLORS)[number]; count: number };
+
+/** Split the shown `path` into its folders and file name; a path outside the repository has no folders to compare. */
+function split(path: string) {
+  const at = path.lastIndexOf("/") + 1;
+  const isAbsolute = /^([a-z]:)?\//i.test(path);
+
+  return { dir: path.slice(0, at), name: path.slice(at), dirs: isAbsolute ? undefined : path.split("/").slice(0, -1) };
+}
+
+/** Find the first folder level where `paths` differ, and the areas there, at most one per colour. */
+function findAreas(paths: string[]) {
+  const all = paths.map((path) => split(path).dirs).filter((dirs) => dirs !== undefined);
+  const first = all[0] ?? [];
+  let depth = 0;
+  while (depth < first.length && all.every((dirs) => dirs[depth] === first[depth])) depth += 1;
+
+  const areas = new Map<string, Area>();
+  for (const dirs of all) {
+    const name = dirs[depth];
+    if (name === undefined) continue;
+    const known = areas.get(name);
+    const color = AREA_COLORS[areas.size];
+    if (known !== undefined) known.count += 1;
+    else if (color !== undefined) areas.set(name, { name, color, count: 1 });
+  }
+
+  return { depth, areas };
+}
+
 /** Compare reply texts with line endings and surrounding space ignored. */
 const same = (text: string) => clean(text).trim();
 
@@ -338,6 +371,21 @@ export const register: Register = (on) => {
       await toggle(key)();
     };
     const { files } = summary;
+    const { depth, areas } = findAreas(files.map((one) => one.path));
+    const pathParts = (path: string) => {
+      const { dir, name, dirs } = split(path);
+      const area = areas.get(dirs?.[depth] ?? "");
+      if (dirs === undefined || area === undefined) return [dir === "" ? null : <Text dimColor>{dir}</Text>, name];
+      const before = dirs.slice(0, depth).map((one) => `${one}/`).join("");
+      const after = dirs.slice(depth + 1).map((one) => `${one}/`).join("");
+
+      return [
+        before === "" ? null : <Text dimColor>{before}</Text>,
+        <Text color={area.color}>{`${area.name}/`}</Text>,
+        after === "" ? null : <Text dimColor>{after}</Text>,
+        name,
+      ];
+    };
     const pathWidth = Math.max(...files.map((one) => one.path.length));
     const addedWidth = Math.max(...files.map((one) => String(one.added).length));
     const removedWidth = Math.max(...files.map((one) => String(one.removed).length));
@@ -349,7 +397,9 @@ export const register: Register = (on) => {
         <Box flexDirection="column">
           <Box flexDirection="row" gap={2}>
             <Box width={pathWidth} flexShrink={1}>
-              <Button key={key} plain dimColor label={file.path} onPress={pressFile(key, file)} />
+              <Button key={key} plain label={file.path} onPress={pressFile(key, file)}>
+                {pathParts(file.path)}
+              </Button>
             </Box>
             {file.isBinary ? (
               <Text dimColor>binary</Text>
@@ -376,6 +426,7 @@ export const register: Register = (on) => {
     const allKey = `${summary.turnId}|*`;
     const added = files.reduce((sum, one) => sum + one.added, 0);
     const removed = files.reduce((sum, one) => sum + one.removed, 0);
+    const uncounted = files.length - [...areas.values()].reduce((sum, one) => sum + one.count, 0);
     const list =
       files.length <= MAX_LISTED ? (
         rows
@@ -386,6 +437,12 @@ export const register: Register = (on) => {
             <Text>
               <Text color={ADDED_COLOR}>{`+${added}`}</Text> <Text color={REMOVED_COLOR}>{`−${removed}`}</Text>
             </Text>
+            {[...areas.values()].map((one) => (
+              <Text>
+                <Text color={one.color}>{one.name}</Text> {String(one.count)}
+              </Text>
+            ))}
+            {areas.size > 0 && uncounted > 0 ? <Text dimColor>{`other ${uncounted}`}</Text> : null}
           </Box>
           {open.has(allKey) ? <Box flexDirection="column">{rows}</Box> : null}
         </Box>
