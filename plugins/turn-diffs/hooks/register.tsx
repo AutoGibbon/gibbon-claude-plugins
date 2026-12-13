@@ -21,7 +21,7 @@ const SNAPSHOT_WAIT_MS = 5_000;
 const ADDED_COLOR = "success";
 const REMOVED_COLOR = "error";
 // Colours of the areas a turn changed, in list order; red and green stay with the counts.
-const AREA_COLORS = ["ide", "warning", "autoAccept", "planMode", "bashBorder"] as const;
+const AREA_COLORS = ["blue", "yellow", "magenta", "cyan"] as const;
 
 // The turn-start snapshot in flight; a tool call waits for it so the snapshot predates the turn's changes.
 let pending: Promise<void> | undefined;
@@ -233,11 +233,25 @@ function toRecord(tool: string, result: unknown): EditRecord | undefined {
 const keep = (text: string | null | undefined) =>
   typeof text === "string" && text.length <= MAX_ORIGINAL_CHARS ? text : null;
 
-/** Open VS Code's diff editor on `file`, its turn-start content against the file on disk; false where it can't. */
-async function openDiff($: EngineInterface, file: FileChange): Promise<boolean> {
+/** Pick the folder for `openDiff`'s turn-start files: the session's scratchpad, else `turn-diffs` in the git folder. */
+async function leftFolder($: EngineInterface, scratchpadDir: string | undefined): Promise<string | undefined> {
+  if (scratchpadDir !== undefined) return `${norm(scratchpadDir)}/turn-diffs`;
+  const repo = await findRepo($);
+
+  return repo === undefined ? undefined : `${norm(repo.scratch).replace(/\/[^/]*$/, "")}/turn-diffs`;
+}
+
+/**
+ * Open VS Code's diff editor on `file`, its turn-start content against the file on disk; returns why it couldn't, or
+ * undefined once open.
+ */
+async function openDiff($: EngineInterface, file: FileChange): Promise<string | undefined> {
+  if (file.isBinary) return "the file is binary";
+  if (file.before === null) return "its content at turn start wasn't kept";
+  if (!(await $.fs.exists(file.abs))) return "the file no longer exists";
   const info = await $.session.info();
-  if (file.before === null || file.isBinary || info.scratchpadDir === undefined) return false;
-  if (!(await $.fs.exists(file.abs))) return false;
+  const folder = await leftFolder($, info.scratchpadDir);
+  if (folder === undefined) return "no folder for the turn-start file";
 
   let text = "";
   if ("tree" in file.before) {
@@ -247,30 +261,25 @@ async function openDiff($: EngineInterface, file: FileChange): Promise<boolean> 
   } else {
     text = file.before.text;
   }
-  const left = `${norm(info.scratchpadDir)}/turn-diffs/${await $.clock.now()}/${file.abs.replace(/^.*\//, "")}`;
+  const left = `${folder}/${await $.clock.now()}/${file.abs.replace(/^.*\//, "")}`;
   await $.fs.write(left, text);
 
   const argv = ["code", "-r", "--diff", left, file.abs];
   // `code` is a .cmd script on Windows, which runs only through cmd.
   const run = await $.process.run(info.platform === "windows" ? ["cmd", "/c", ...argv] : argv, { timeoutMs: 15_000 });
 
-  return run.exitCode === 0;
+  return run.exitCode === 0 ? undefined : `\`code --diff\` exited ${run.exitCode}`;
 }
 
 /** A folder that sets a turn's files apart, with its colour and how many of the files it holds. */
 type Area = { name: string; color: (typeof AREA_COLORS)[number]; count: number };
 
-/** Split the shown `path` into its folders and file name; a path outside the repository has no folders to compare. */
-function split(path: string) {
-  const at = path.lastIndexOf("/") + 1;
-  const isAbsolute = /^([a-z]:)?\//i.test(path);
-
-  return { dir: path.slice(0, at), name: path.slice(at), dirs: isAbsolute ? undefined : path.split("/").slice(0, -1) };
-}
+/** List the folders of the shown `path`, or undefined for an absolute path, which lies outside the repository. */
+const foldersOf = (path: string) => (/^([a-z]:)?\//i.test(path) ? undefined : path.split("/").slice(0, -1));
 
 /** Find the first folder level where `paths` differ, and the areas there, at most one per colour. */
 function findAreas(paths: string[]) {
-  const all = paths.map((path) => split(path).dirs).filter((dirs) => dirs !== undefined);
+  const all = paths.map(foldersOf).filter((dirs) => dirs !== undefined);
   const first = all[0] ?? [];
   let depth = 0;
   while (depth < first.length && all.every((dirs) => dirs[depth] === first[depth])) depth += 1;
@@ -366,26 +375,16 @@ export const register: Register = (on) => {
       );
     // In VS Code a file opens in the editor's diff view; elsewhere, or where that fails, it expands inline.
     const pressFile = (key: string, file: FileChange) => async (press: UiPressArgument) => {
-      if (press.surface === "vscode" && (await openDiff($, file).catch(() => false))) return;
-      if (press.surface === "vscode") $.ui.toast("turn-diffs: couldn't open VS Code's diff view; showing the diff inline");
+      if (press.surface === "vscode") {
+        const failure = await openDiff($, file).catch((error: unknown) => String(error));
+        if (failure === undefined) return;
+        $.ui.toast(`turn-diffs: showing the diff inline, VS Code's diff view didn't open: ${failure}`);
+      }
       await toggle(key)();
     };
     const { files } = summary;
     const { depth, areas } = findAreas(files.map((one) => one.path));
-    const pathParts = (path: string) => {
-      const { dir, name, dirs } = split(path);
-      const area = areas.get(dirs?.[depth] ?? "");
-      if (dirs === undefined || area === undefined) return [dir === "" ? null : <Text dimColor>{dir}</Text>, name];
-      const before = dirs.slice(0, depth).map((one) => `${one}/`).join("");
-      const after = dirs.slice(depth + 1).map((one) => `${one}/`).join("");
-
-      return [
-        before === "" ? null : <Text dimColor>{before}</Text>,
-        <Text color={area.color}>{`${area.name}/`}</Text>,
-        after === "" ? null : <Text dimColor>{after}</Text>,
-        name,
-      ];
-    };
+    const markerColor = (path: string) => areas.get(foldersOf(path)?.[depth] ?? "")?.color;
     const pathWidth = Math.max(...files.map((one) => one.path.length));
     const addedWidth = Math.max(...files.map((one) => String(one.added).length));
     const removedWidth = Math.max(...files.map((one) => String(one.removed).length));
@@ -396,10 +395,9 @@ export const register: Register = (on) => {
       return (
         <Box flexDirection="column">
           <Box flexDirection="row" gap={2}>
+            {areas.size > 0 ? <Text color={markerColor(file.path)}>{markerColor(file.path) ? "■" : " "}</Text> : null}
             <Box width={pathWidth} flexShrink={1}>
-              <Button key={key} plain label={file.path} onPress={pressFile(key, file)}>
-                {pathParts(file.path)}
-              </Button>
+              <Button key={key} plain dimColor label={file.path} onPress={pressFile(key, file)} />
             </Box>
             {file.isBinary ? (
               <Text dimColor>binary</Text>
