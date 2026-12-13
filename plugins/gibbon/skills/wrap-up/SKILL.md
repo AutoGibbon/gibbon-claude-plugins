@@ -49,8 +49,8 @@ Only the MISSING items need writing.
 
 - Update the status or "where we are" doc so its next step is the agreed one, not a stale one (in a `docs/state/`
   project, the `next` flags in `tasks.json`; see below).
-- Write results into the findings or test docs the project uses, in its format, with dates as absolute dates and
-  the build or version they depend on when the project tracks that.
+- Write results into the findings or test docs the project uses, in its format, with any date a result needs as an
+  absolute date, and the build or version they depend on when the project tracks that.
 - Add index rows, tool-table rows or README entries for anything new.
 - Copy ephemeral artifacts the project says to keep (logs, captures) to where it keeps them.
 - Correct anything this session proved wrong, rather than appending a contradiction.

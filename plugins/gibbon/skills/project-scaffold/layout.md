@@ -110,7 +110,7 @@ Two plugin hooks run on `Edit`, `MultiEdit`, `Write` and `Bash` calls, whichever
 - `done_when`: a line or two on what makes the item done, agreed with the user when the item starts. For exploratory
   work it can be the question the work answers. Items finished before the project used this field don't need one.
 - `evidence`: what shows the current `status`: test ids, commit hashes, repo paths with an optional `#anchor`, or
-  short text such as `run: pytest -q -> 12 passed` or `user 2026-11-22: rain looks right at 1.0`. Ids, hashes and
+  short text such as `run: pytest -q -> 12 passed` or `confirmed in game: rain looks right at 1.0`. Ids, hashes and
   paths are checked; text isn't. When the only check was Claude's own review, say so, so the item can be revisited.
 - `next`: true on the items to pick up next. It replaces every "Next:" line in prose docs.
 - `blocked_by`: required when `status` is `blocked`; free text naming what blocks it, such as "tester must reach a
