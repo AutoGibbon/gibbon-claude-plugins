@@ -25,7 +25,8 @@ const EDIT = (filePath: string, lines: string[]) => ({
 /**
  * Stand in for the engine and a git repository at /repo whose turn changed `changed`, as `{ rel: [added, removed] }`,
  * with `code` exiting `codeExit`, the session in `cwd`, which git ignores unless it is /repo, and its scratchpad at
- * `scratchpadDir`; returns the commands run and the files written.
+ * `scratchpadDir`, and git missing the start snapshot where `isPruned`; returns the commands run, the files written and
+ * the paths copied to.
  */
 function engine(
   on: Parameters<TestBody>[1],
@@ -33,10 +34,12 @@ function engine(
   codeExit = 0,
   cwd = "/repo",
   scratchpadDir: string | null = "/tmp/scratch",
+  isPruned = false,
 ) {
   let trees = 0;
   const ran: string[][] = [];
   const written = new Map<string, string>();
+  const copied: string[] = [];
   on("clock.now", () => ({ value: 7 }));
   on("fs.exists", () => ({ value: true }));
   on("fs.write", (_, e) => {
@@ -49,8 +52,13 @@ function engine(
   on("session.info", () => ({
     value: { transcriptPath: "/t/s1.jsonl", configRoot: "/home/.claude", ...(scratchpadDir && { scratchpadDir }) },
   }));
+  on("env.get", (_, e) => ({ value: e.name === "TEMP" ? "C:\\Temp" : undefined }));
   on("clock.sleep", () => ({ value: undefined }));
-  on("fs.copy", () => ({ value: undefined }));
+  on("fs.copy", (_, e) => {
+    copied.push(e.to);
+
+    return { value: undefined };
+  });
   on("fs.remove", () => ({ value: undefined }));
   on("turn.start", (_, e) => ({ turnId: e.turnId }));
   on("turn.complete", (_, e) => ({ text: e.answer }));
@@ -65,7 +73,7 @@ function engine(
     const ok = (stdout: string) => ({
       value: { exitCode: 0, stdout, stderr: "", isStdoutTruncated: false, isStderrTruncated: false },
     });
-    if (args[0] === "rev-parse") return ok("/repo\n/repo/.git/index\n/repo/.git/turn-diffs-s1.index\n");
+    if (args[0] === "rev-parse") return ok("/repo\n/repo/.git/index\n");
     if (args[0] === "add" && args.includes(".") && cwd !== "/repo") return { value: { ...ok("").value, exitCode: 1 } };
     if (args[0] === "write-tree") return ok(`tree${(trees += 1)}\n`);
     if (args[0] === "diff" && args.includes("--numstat")) {
@@ -84,6 +92,7 @@ function engine(
           .join(""),
       );
     }
+    if (args[0] === "cat-file" && args[1] === "-e") return { value: { ...ok("").value, exitCode: isPruned ? 128 : 0 } };
     if (args[0] === "check-ignore") return { value: { ...ok("").value, exitCode: 1 } };
     if (args[0] === "cat-file") return ok("old\n");
     if (e.argv[0] === "code") return { value: { ...ok("").value, exitCode: codeExit } };
@@ -91,7 +100,7 @@ function engine(
     return ok("");
   });
 
-  return { ran, written };
+  return { ran, written, copied };
 }
 
 test("a turn's file-tool, subagent and shell changes are listed under its reply, each expandable", async ($, on) => {
@@ -234,8 +243,8 @@ test("files are marked by the first folder where they differ, and the collapsed 
   }
 });
 
-test("without a scratchpad the editor diff's turn-start file goes in the git folder", async ($, on) => {
-  const { ran } = engine(on, { "src/a.ts": [1, 1] }, 0, "/repo", null);
+test("without a scratchpad the snapshot index and turn-start file go in the OS temp folder", async ($, on) => {
+  const { ran, copied } = engine(on, { "src/a.ts": [1, 1] }, 0, "/repo", null);
   on("tool.call", () => ({ result: {} }));
 
   await $.session.start({ cwd: "/repo", surface: "vscode", isInteractive: true });
@@ -245,6 +254,25 @@ test("without a scratchpad the editor diff's turn-start file goes in the git fol
 
   const ui = await $.ui.mount(REPLY("Fixed.", "vscode"));
   await ui.press({ key: "t7|src/a.ts" });
-  expect(ran.at(-1)).toEqual(["code", "-r", "--diff", "/repo/.git/turn-diffs/7/a.ts", "/repo/src/a.ts"]);
+  // The kit resolves the copied path for the host, so it is compared with `/` separators.
+  expect(copied[0]?.replace(/\\/g, "/")).toBe("c:/Temp/turn-diffs/s1/snapshot.index");
+  expect(ran.at(-1)).toEqual(["code", "-r", "--diff", "c:/Temp/turn-diffs/s1/7/a.ts", "/repo/src/a.ts"]);
+  await ui.unmount();
+});
+
+test("a file whose turn-start snapshot git pruned shows its diff inline", async ($, on) => {
+  const { ran } = engine(on, { "src/a.ts": [1, 1] }, 0, "/repo", "/tmp/scratch", true);
+  on("tool.call", () => ({ result: {} }));
+  on("ui.toast", () => ({ value: undefined }));
+
+  await $.session.start({ cwd: "/repo", surface: "vscode", isInteractive: true });
+  await $.turn.start({ text: "go", turnId: "t8" });
+  await $.tool.call({ tool: "Bash", command: "./fix.sh", description: "Fix" });
+  await $.turn.complete({ answer: "Fixed.", durationMs: 10, isAborted: false, turnId: "t8", reason: "answer" });
+
+  const ui = await $.ui.mount(REPLY("Fixed.", "vscode"));
+  await ui.press({ key: "t8|src/a.ts" });
+  expect(ran.some((argv) => argv[0] === "code")).toBe(false);
+  expect(await ui.find({ type: "Code" })).toBeDefined();
   await ui.unmount();
 });

@@ -64,8 +64,8 @@ type Patch = ToolResultOf<"Edit">["structuredPatch"];
 const toHunks = (patch: Patch) =>
   patch.map((h) => `@@ -${h.oldStart},${h.oldLines} +${h.newStart},${h.newLines} @@\n${h.lines.join("\n")}`).join("\n");
 
-/** The repository holding the session's working directory, and the scratch index a snapshot builds in. */
-type Repo = { root: string; index: string; scratch: string };
+/** The repository holding the session's working directory, and its real index. */
+type Repo = { root: string; index: string };
 
 /** Run git in the session's working directory with paths unquoted; rejects only when git cannot start. */
 const git = ($: EngineInterface, args: string[], env?: Record<string, string>) =>
@@ -73,29 +73,40 @@ const git = ($: EngineInterface, args: string[], env?: Record<string, string>) =
 
 /** Find the repository at the session's working directory, or undefined outside git. */
 async function findRepo($: EngineInterface): Promise<Repo | undefined> {
-  const { transcriptPath } = await $.session.info();
-  const session = transcriptPath.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "") || "session";
-  const out = await git($, [
-    "rev-parse",
-    "--path-format=absolute",
-    "--show-toplevel",
-    "--git-path",
-    "index",
-    "--git-path",
-    `turn-diffs-${session}.index`,
-  ]);
+  const out = await git($, ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-path", "index"]);
   if (out.exitCode !== 0) return undefined;
-  const [root, index, scratch] = out.stdout.trim().split("\n");
-  if (root === undefined || index === undefined || scratch === undefined) return undefined;
+  const [root, index] = out.stdout.trim().split("\n");
+  if (root === undefined || index === undefined) return undefined;
 
-  return { root: norm(root), index, scratch };
+  return { root: norm(root), index };
+}
+
+/**
+ * Pick the session's folder for the scratch index and the editor diff's turn-start files, outside the git folder:
+ * `turn-diffs` in the scratchpad, else a per-session folder in the OS temp folder; undefined when neither is known.
+ */
+async function workFolder($: EngineInterface): Promise<string | undefined> {
+  const info = await $.session.info();
+  if (info.scratchpadDir !== undefined && info.scratchpadDir !== "") return `${norm(info.scratchpadDir)}/turn-diffs`;
+  const temp =
+    (await $.env.get("TMPDIR")) ??
+    (await $.env.get("TEMP")) ??
+    (await $.env.get("TMP")) ??
+    (info.platform === "windows" ? undefined : "/tmp");
+  if (temp === undefined || temp === "") return undefined;
+  const session = info.transcriptPath.replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "") || "session";
+
+  return `${norm(temp).replace(/\/$/, "")}/turn-diffs/${session}`;
 }
 
 /** Snapshot the repository's files, untracked included, into a tree, leaving the real index alone. */
 async function snapshot($: EngineInterface, repo: Repo): Promise<string | undefined> {
+  const folder = await workFolder($);
+  if (folder === undefined) return undefined;
+  const scratch = `${folder}/snapshot.index`;
   // A copy of the real index lets `git add` skip hashing files whose stat data is unchanged.
-  await $.fs.copy(repo.index, repo.scratch).catch(() => undefined);
-  const env = { GIT_INDEX_FILE: repo.scratch };
+  await $.fs.copy(repo.index, scratch).catch(() => undefined);
+  const env = { GIT_INDEX_FILE: scratch };
   try {
     // `:/` is the repository root; `.` makes `git add` fail when the working directory is ignored.
     if ((await git($, ["add", "-A", "--", ":/"], env)).exitCode !== 0) return undefined;
@@ -103,7 +114,7 @@ async function snapshot($: EngineInterface, repo: Repo): Promise<string | undefi
 
     return tree.exitCode === 0 ? tree.stdout.trim() : undefined;
   } finally {
-    await $.fs.remove(repo.scratch).catch(() => undefined);
+    await $.fs.remove(scratch).catch(() => undefined);
   }
 }
 
@@ -233,14 +244,6 @@ function toRecord(tool: string, result: unknown): EditRecord | undefined {
 const keep = (text: string | null | undefined) =>
   typeof text === "string" && text.length <= MAX_ORIGINAL_CHARS ? text : null;
 
-/** Pick the folder for `openDiff`'s turn-start files: the session's scratchpad, else `turn-diffs` in the git folder. */
-async function leftFolder($: EngineInterface, scratchpadDir: string | undefined): Promise<string | undefined> {
-  if (scratchpadDir !== undefined) return `${norm(scratchpadDir)}/turn-diffs`;
-  const repo = await findRepo($);
-
-  return repo === undefined ? undefined : `${norm(repo.scratch).replace(/\/[^/]*$/, "")}/turn-diffs`;
-}
-
 /**
  * Open VS Code's diff editor on `file`, its turn-start content against the file on disk; returns why it couldn't, or
  * undefined once open.
@@ -250,11 +253,14 @@ async function openDiff($: EngineInterface, file: FileChange): Promise<string | 
   if (file.before === null) return "its content at turn start wasn't kept";
   if (!(await $.fs.exists(file.abs))) return "the file no longer exists";
   const info = await $.session.info();
-  const folder = await leftFolder($, info.scratchpadDir);
+  const folder = await workFolder($);
   if (folder === undefined) return "no folder for the turn-start file";
 
   let text = "";
   if ("tree" in file.before) {
+    // Git prunes the unreferenced snapshot in time; without it the file would show as created.
+    const kept = await git($, ["cat-file", "-e", `${file.before.tree}^{tree}`]);
+    if (kept.exitCode !== 0) return "git has pruned the turn-start snapshot";
     // A file the start snapshot lacks was created this turn, so it starts empty.
     const blob = await git($, ["cat-file", "--filters", `${file.before.tree}:${file.before.rel}`]);
     if (blob.exitCode === 0) text = blob.stdout;
