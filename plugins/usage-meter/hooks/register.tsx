@@ -8,23 +8,23 @@ import type {
   Timer,
 } from "claude-code";
 
-import type { Credits, Reading } from "../types";
+import type { CacheTtl, Credits, Reading } from "../types";
 
-// On a subscription the prompt cache keeps a chat for about an hour after its
-// last request; past that, the next message rereads the whole chat.
-const CACHE_MS = 60 * 60 * 1000;
+/**
+ * Keep-warm timing for each prompt cache lifetime: how long the cache lives after a request, how long before expiry a
+ * ping goes out, the final stretch in which none does, and the most pings with no real turn between. Past maxPings,
+ * rewriting the cache once is cheaper than pinging on.
+ */
+const CACHES: Record<CacheTtl, { ms: number; leadMs: number; marginMs: number; maxPings: number }> = {
+  "1h": { ms: 60 * 60_000, leadMs: 8 * 60_000, marginMs: 60_000, maxPings: 20 },
+  "5m": { ms: 5 * 60_000, leadMs: 90_000, marginMs: 30_000, maxPings: 12 },
+};
 const COLD_TOKENS = 20_000;
 // After "Send anyway" the chat is not held again for this long, so the
 // prompt it sends (or one another mod rewrites from it) goes through.
 const OK_MS = 15 * 60 * 1000;
 const STORE_KEY = "lastTurnEnd";
-// /keepwarm pings this long before the cache would expire, and never in its last minute, so a cold cache is
-// never pinged.
-const PING_LEAD_MS = 8 * 60_000;
-const PING_MARGIN_MS = 60_000;
 const RETRY_MS = 30_000;
-// Past this many pings with no real turn between, rewriting the cache once is cheaper than pinging on.
-const MAX_PINGS = 20;
 // Names no effort and asks for haste, so the fork reads the cached chat on every model.
 const PING_PROMPT = 'Keep-warm ping. You have no tools. Reply with just "ok" straight away, without thinking it over.';
 const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
@@ -32,12 +32,15 @@ const CREDITS_GAP_MS = 60_000;
 const CURRENCY_SYMBOLS: Record<string, string> = { GBP: "£", USD: "$", EUR: "€" };
 
 const reading = atom({ plugin: "usage-meter", key: "reading" } as const, null);
-const lastTurnEnd = atom({ plugin: "usage-meter", key: "lastTurnEnd" } as const, null);
+const lastSent = atom({ plugin: "usage-meter", key: "lastSent" } as const, null);
+const cacheTtl = atom({ plugin: "usage-meter", key: "cacheTtl" } as const, "1h");
 const held = atom({ plugin: "usage-meter", key: "held" } as const, null);
 const clockNow = atom({ plugin: "usage-meter", key: "now" } as const, 0);
 const okUntil = atom({ plugin: "usage-meter", key: "okUntil" } as const, 0);
 const credits = atom({ plugin: "usage-meter", key: "credits" } as const, null);
 const keepWarm = atom({ plugin: "usage-meter", key: "keepWarm" } as const, { isOn: false, pings: 0, error: "" });
+
+type LastRequest = { at: number; ttl: CacheTtl };
 
 let ticker: Timer | undefined;
 // When the main thread last sent a request, so a long turn is not pinged mid-way.
@@ -150,13 +153,14 @@ async function stopKeepWarm($: EngineInterface, why: string) {
 /** Fork the chat's last request with a one-line prompt when keep-warm is on and the cache is about to expire. */
 async function maybePing($: EngineInterface, now: number) {
   const warm = await read($, keepWarm);
-  const last = await read($, lastTurnEnd);
+  const last = await read($, lastSent);
+  const cache = CACHES[await read($, cacheTtl)];
   if (!warm.isOn || last === null || now < nextTryAt) return;
   const idle = now - Math.max(last, lastStep);
-  if (idle < CACHE_MS - PING_LEAD_MS || idle >= CACHE_MS - PING_MARGIN_MS) return;
-  if (warm.pings >= MAX_PINGS) return stopKeepWarm($, `${MAX_PINGS} pings with no reply from you`);
+  if (idle < cache.ms - cache.leadMs || idle >= cache.ms - cache.marginMs) return;
+  if (warm.pings >= cache.maxPings) return stopKeepWarm($, `${cache.maxPings} pings with no reply from you`);
 
-  nextTryAt = now + PING_LEAD_MS;
+  nextTryAt = now + cache.leadMs;
   const r = await $.model.fork({ prompt: PING_PROMPT });
   if (!r.isAnswered && r.reason === "nothing-to-fork") return stopKeepWarm($, "nothing to ping until the next reply");
   if (!r.isAnswered && (r.reason === "api-error" || r.reason === "aborted")) {
@@ -173,14 +177,32 @@ async function maybePing($: EngineInterface, now: number) {
   await remember($, now);
 }
 
+/** Read each chat's last request from the store, taking a bare number, as older versions stored, as a 1h cache. */
+async function readStored($: EngineInterface): Promise<Record<string, LastRequest>> {
+  const stored = ((await $.store.get(STORE_KEY)) ?? {}) as Record<string, number | LastRequest>;
+
+  return Object.fromEntries(
+    Object.entries(stored).map(([id, one]) => [id, typeof one === "number" ? { at: one, ttl: "1h" } : one]),
+  );
+}
+
+/** Record when the chat's last request was sent, in the session and, with the cache lifetime, across sessions. */
 async function remember($: EngineInterface, at: number) {
-  await update($, lastTurnEnd, () => at);
+  await update($, lastSent, () => at);
   const id = await $.session.id();
-  const stored = ((await $.store.get(STORE_KEY)) ?? {}) as Record<string, number>;
-  const kept = Object.entries({ ...stored, [id]: at })
-    .sort((a, b) => b[1] - a[1])
+  const ttl = await read($, cacheTtl);
+  const kept = Object.entries({ ...(await readStored($)), [id]: { at, ttl } })
+    .sort((a, b) => b[1].at - a[1].at)
     .slice(0, 40);
   await $.store.set(STORE_KEY, Object.fromEntries(kept));
+}
+
+/** Switch to the cache lifetime the engine reports, keeping the current one when it reports none. */
+async function noteTtl($: EngineInterface, ttl: CacheTtl | undefined) {
+  if (ttl === undefined || ttl === (await read($, cacheTtl))) return;
+  await update($, cacheTtl, () => ttl);
+  const last = await read($, lastSent);
+  if (last !== null) await remember($, last);
 }
 
 async function sendAnyway($: EngineInterface) {
@@ -223,13 +245,15 @@ export const register: Register = (on) => {
     const usage = await $.session.usage();
     await update($, reading, () => toReading(usage.context, usage.rateLimits));
 
-    // A resumed chat: when its last reply came is kept across sessions.
-    if ((await read($, lastTurnEnd)) === null) {
-      const id = await $.session.id();
-      const stored = ((await $.store.get(STORE_KEY)) ?? {}) as Record<string, number>;
-      const at = stored[id];
-      if (typeof at === "number") await update($, lastTurnEnd, () => at);
+    // A resumed chat: its last request's time and cache lifetime are kept across sessions.
+    if ((await read($, lastSent)) === null) {
+      const stored = (await readStored($))[await $.session.id()];
+      if (stored !== undefined) {
+        await update($, lastSent, () => stored.at);
+        await update($, cacheTtl, () => stored.ttl);
+      }
     }
+    await noteTtl($, usage.promptCache?.ttl);
 
     ticker?.cancel();
     ticker = $.clock.every(30_000, () => void stamp($));
@@ -242,14 +266,16 @@ export const register: Register = (on) => {
 
   on("session.measure", async ($, e, next) => {
     await update($, reading, () => toReading(e.context, e.rateLimits));
+    await noteTtl($, e.promptCache?.ttl);
 
     return next(e);
   });
 
   on("turn.complete", async ($, e, next) => {
     if (e.agentId === undefined) {
-      const now = await $.clock.now();
-      await remember($, now);
+      // The cache lifetime runs from when a request is sent, not from the end of its reply.
+      const sent = Math.max(lastStep, (await read($, lastSent)) ?? 0);
+      await remember($, sent || (await $.clock.now()));
       await update($, keepWarm, (w) => ({ ...w, pings: 0, error: "" }));
       await stamp($);
       void refreshCredits($);
@@ -271,10 +297,12 @@ export const register: Register = (on) => {
     if (isOn === undefined) return { text: "Usage: /keepwarm [on|off]" };
     nextTryAt = 0;
     await update($, keepWarm, () => ({ isOn, pings: 0, error: "" }));
+    const ttl = await read($, cacheTtl);
+    const { leadMs, maxPings } = CACHES[ttl];
 
     return {
       text: isOn
-        ? `Keep-warm on: ${PING_LEAD_MS / 60_000} min before the cache would expire it re-reads the chat from cache, up to ${MAX_PINGS} times in a row.`
+        ? `Keep-warm on (${ttl} cache): ${leadMs / 60_000} min before the cache would expire it re-reads the chat from cache, up to ${maxPings} times in a row.`
         : "Keep-warm off.",
     };
   });
@@ -289,8 +317,9 @@ export const register: Register = (on) => {
     if (skips) return next(e);
 
     const now = await $.clock.now();
-    const last = await read($, lastTurnEnd);
-    if (last === null || now < (await read($, okUntil)) || now - last <= CACHE_MS) return next(e);
+    const last = await read($, lastSent);
+    const cacheMs = CACHES[await read($, cacheTtl)].ms;
+    if (last === null || now < (await read($, okUntil)) || now - last <= cacheMs) return next(e);
 
     const known = (await read($, reading))?.tokens;
     const tokens = known ?? (await $.session.usage({ breakdown: "summary" })).context.breakdown?.totalTokens ?? 0;
@@ -313,7 +342,9 @@ export const register: Register = (on) => {
     if (e.props.hasSurvey) return beneath;
 
     const now = await read($, clockNow);
-    const last = await read($, lastTurnEnd);
+    const last = await read($, lastSent);
+    const ttl = await read($, cacheTtl);
+    const cache = CACHES[ttl];
     const meter = await read($, reading);
     const message = await read($, held);
     const warm = await read($, keepWarm);
@@ -361,10 +392,11 @@ export const register: Register = (on) => {
       const idle = now - last;
       const isBig = (meter?.tokens ?? 0) >= COLD_TOKENS;
       parts.push(
-        idle <= CACHE_MS ? (
+        idle <= cache.ms ? (
           <Text>
-            warm {Math.max(1, Math.ceil((CACHE_MS - idle) / 60_000))}m left
-            {warm.isOn ? `, ping ${localTime(new Date(last + CACHE_MS - PING_LEAD_MS).toISOString())}` : ""}
+            warm {Math.max(1, Math.ceil((cache.ms - idle) / 60_000))}m left
+            {ttl === "5m" ? " (5m cache)" : ""}
+            {warm.isOn ? `, ping ${localTime(new Date(last + cache.ms - cache.leadMs).toISOString())}` : ""}
             {warm.isOn && warm.pings > 0 ? ` (${warm.pings})` : ""}
           </Text>
         ) : (
@@ -380,7 +412,7 @@ export const register: Register = (on) => {
         {message !== null && (
           <Box flexDirection="column" borderStyle="round" borderColor="warning" paddingX={1}>
             <Text>
-              This chat went cold {ago(message.idleMs - CACHE_MS)} ago. Sending makes Claude reread about{" "}
+              This chat went cold {ago(message.idleMs - cache.ms)} ago. Sending makes Claude reread about{" "}
               {size(message.tokens)} tokens.
             </Text>
             <Box flexDirection="row" gap={1}>

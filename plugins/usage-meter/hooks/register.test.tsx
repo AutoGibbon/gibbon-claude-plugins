@@ -84,6 +84,50 @@ test("a ping that finds the cache cold stops keep-warm and says so", async ($, o
   await ui.unmount();
 });
 
+async function reportTtl($: Parameters<Parameters<typeof test>[1]>[0], ttl: "5m" | "1h") {
+  await $.session.measure({ ...USAGE, promptCache: { ttl }, changed: ["promptCache"] });
+}
+
+test("a switch to a 5m cache pings before the 5 minutes are up and the band says so", async ($, on) => {
+  const { clock, forks } = setUp(on, () => HIT);
+  on("session.measure", (_, e) => ({ changed: e.changed }));
+  await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
+  await $.command.run({ command: "keepwarm", args: "on" });
+  await reportTtl($, "5m");
+
+  await clock.advance(3 * MIN);
+  expect(forks.length).toBe(0);
+  await clock.advance(1 * MIN);
+  expect(forks.length).toBe(1);
+
+  const ui = await $.ui.mount({ ...BAND, surface: "terminal" });
+  expect(await ui.find({ type: "Text", text: /^warm 5m left \(5m cache\), ping .*\(1\)$/ })).toBeDefined();
+  await ui.unmount();
+});
+
+test("keep-warm on a 5m cache stops after 12 pings", async ($, on) => {
+  const { clock, forks } = setUp(on, () => HIT);
+  on("session.measure", (_, e) => ({ changed: e.changed }));
+  await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
+  await $.command.run({ command: "keepwarm", args: "on" });
+  await reportTtl($, "5m");
+
+  for (let i = 0; i < 120; i++) await clock.advance(MIN / 2);
+  expect(forks.length).toBe(12);
+});
+
+test("a 5m chat reads cold after 5 minutes", async ($, on) => {
+  const { clock } = setUp(on, () => HIT);
+  on("session.measure", (_, e) => ({ changed: e.changed }));
+  await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
+  await reportTtl($, "5m");
+  await clock.advance(6 * MIN);
+
+  const ui = await $.ui.mount({ ...BAND, surface: "terminal" });
+  expect(await ui.find({ type: "Text", text: /^cold$/ })).toBeDefined();
+  await ui.unmount();
+});
+
 const SPENT = {
   is_enabled: true,
   monthly_limit: 1500,
