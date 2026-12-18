@@ -2,6 +2,9 @@ export type Limit = { kind: string; percentUsed: number; resetsAt?: string };
 
 export type Reading = { tokens?: number; window: number; percent?: number; limits: Limit[] };
 
+/** Usage credits spent and the monthly limit, if any, in minor units of the currency (pence, cents). */
+export type Credits = { used: number; limit?: number; currency: string; decimals: number };
+
 export type Held = { text: string; idleMs: number; tokens: number };
 
 /** The /keepwarm switch: whether it is on, pings since the last real turn, and why it last stopped ('' = none). */
@@ -16,6 +19,7 @@ declare module "claude-code" {
       now: number;
       okUntil: number;
       keepWarm: KeepWarm;
+      credits: Credits | null;
     };
   }
 }

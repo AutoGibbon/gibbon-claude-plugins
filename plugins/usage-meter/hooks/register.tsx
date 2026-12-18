@@ -8,7 +8,7 @@ import type {
   Timer,
 } from "claude-code";
 
-import type { Reading } from "../types";
+import type { Credits, Reading } from "../types";
 
 // On a subscription the prompt cache keeps a chat for about an hour after its
 // last request; past that, the next message rereads the whole chat.
@@ -27,12 +27,16 @@ const RETRY_MS = 30_000;
 const MAX_PINGS = 20;
 // Names no effort and asks for haste, so the fork reads the cached chat on every model.
 const PING_PROMPT = 'Keep-warm ping. You have no tools. Reply with just "ok" straight away, without thinking it over.';
+const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
+const CREDITS_GAP_MS = 60_000;
+const CURRENCY_SYMBOLS: Record<string, string> = { GBP: "£", USD: "$", EUR: "€" };
 
 const reading = atom({ plugin: "usage-meter", key: "reading" } as const, null);
 const lastTurnEnd = atom({ plugin: "usage-meter", key: "lastTurnEnd" } as const, null);
 const held = atom({ plugin: "usage-meter", key: "held" } as const, null);
 const clockNow = atom({ plugin: "usage-meter", key: "now" } as const, 0);
 const okUntil = atom({ plugin: "usage-meter", key: "okUntil" } as const, 0);
+const credits = atom({ plugin: "usage-meter", key: "credits" } as const, null);
 const keepWarm = atom({ plugin: "usage-meter", key: "keepWarm" } as const, { isOn: false, pings: 0, error: "" });
 
 let ticker: Timer | undefined;
@@ -40,6 +44,8 @@ let ticker: Timer | undefined;
 let lastStep = 0;
 // No ping before this time: set while one is out and after a failure.
 let nextTryAt = 0;
+// No usage-credits request before this time.
+let nextCreditsAt = 0;
 
 function toReading(context: SessionContextUsage, limits: readonly SessionRateLimit[]): Reading {
   return {
@@ -77,6 +83,36 @@ function localTime(iso: string) {
   return `${String(local.getHours()).padStart(2, "0")}:${String(local.getMinutes()).padStart(2, "0")}`;
 }
 
+/** Read the usage credits from a usage response, or null when they are off, unspent or in an unknown shape. */
+function toCredits(body: string): Credits | null {
+  const extra = JSON.parse(body)?.extra_usage;
+  if (extra?.is_enabled !== true || typeof extra.used_credits !== "number" || extra.used_credits <= 0) return null;
+  if (typeof extra.currency !== "string" || typeof extra.decimal_places !== "number") return null;
+
+  return {
+    used: extra.used_credits,
+    limit: typeof extra.monthly_limit === "number" ? extra.monthly_limit : undefined,
+    currency: extra.currency,
+    decimals: extra.decimal_places,
+  };
+}
+
+/** Format an amount in minor units, such as pence, as "£0.76". */
+function money(minor: number, currency: string, decimals: number) {
+  const amount = (minor / 10 ** decimals).toFixed(decimals);
+  const symbol = CURRENCY_SYMBOLS[currency];
+
+  return symbol ? `${symbol}${amount}` : `${amount} ${currency}`;
+}
+
+function creditsText({ used, limit, currency, decimals }: Credits) {
+  const spent = money(used, currency, decimals);
+  if (limit === undefined) return `credits ${spent}`;
+  const isWhole = limit % 10 ** decimals === 0;
+
+  return `credits ${spent}/${money(isWhole ? limit / 10 ** decimals : limit, currency, isWhole ? 0 : decimals)}`;
+}
+
 function tone(percent: number) {
   if (percent >= 95) return "error";
   if (percent >= 80) return "warning";
@@ -88,6 +124,22 @@ async function stamp($: EngineInterface) {
   const now = await $.clock.now();
   await update($, clockNow, () => now);
   await maybePing($, now);
+}
+
+/** Fetch the account's usage credits, at most once per CREDITS_GAP_MS, and clear them when the request fails. */
+async function refreshCredits($: EngineInterface) {
+  try {
+    const now = await $.clock.now();
+    if (now < nextCreditsAt) return;
+    nextCreditsAt = now + CREDITS_GAP_MS;
+    const auth = await $.session.authorize();
+    const response =
+      auth?.kind === "bearer" ? await $.http.fetch(USAGE_URL, { auth: auth.handle, timeoutMs: 10_000 }) : undefined;
+    const latest = response?.ok ? toCredits(response.text) : null;
+    await update($, credits, () => latest);
+  } catch {
+    await update($, credits, () => null);
+  }
 }
 
 async function stopKeepWarm($: EngineInterface, why: string) {
@@ -182,6 +234,8 @@ export const register: Register = (on) => {
     ticker?.cancel();
     ticker = $.clock.every(30_000, () => void stamp($));
     await stamp($);
+    nextCreditsAt = 0;
+    void refreshCredits($);
 
     return started;
   });
@@ -198,6 +252,7 @@ export const register: Register = (on) => {
       await remember($, now);
       await update($, keepWarm, (w) => ({ ...w, pings: 0, error: "" }));
       await stamp($);
+      void refreshCredits($);
     }
 
     return next(e);
@@ -262,6 +317,7 @@ export const register: Register = (on) => {
     const meter = await read($, reading);
     const message = await read($, held);
     const warm = await read($, keepWarm);
+    const spend = await read($, credits);
     if (meter === null && message === null) return beneath;
 
     const { Box, Button, Text } = $.ui.resolve(e);
@@ -294,6 +350,10 @@ export const register: Register = (on) => {
           </Text>,
         );
       }
+    }
+    if (spend !== null) {
+      const percent = spend.limit ? (spend.used / spend.limit) * 100 : 0;
+      parts.push(<Text color={tone(percent)}>{creditsText(spend)}</Text>);
     }
     if (e.props.isWorking) {
       parts.push(<Text>warm</Text>);

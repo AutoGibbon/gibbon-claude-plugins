@@ -83,3 +83,34 @@ test("a ping that finds the cache cold stops keep-warm and says so", async ($, o
   expect((await ui.find({ type: "Text", text: /keep-warm stopped/ }))?.text).toMatch(/keep-warm stopped: the cache was already cold$/);
   await ui.unmount();
 });
+
+const SPENT = {
+  is_enabled: true,
+  monthly_limit: 1500,
+  used_credits: 76,
+  currency: "GBP",
+  decimal_places: 2,
+};
+
+for (const [name, status, extra, shown] of [
+  ["spent credits show against the monthly limit", 200, SPENT, "credits £0.76/£15"],
+  ["spent credits show alone without a limit", 200, { ...SPENT, monthly_limit: null }, "credits £0.76"],
+  ["unspent credits are hidden", 200, { ...SPENT, used_credits: 0 }, undefined],
+  ["disabled credits are hidden", 200, { ...SPENT, is_enabled: false }, undefined],
+  ["a failed request hides credits", 500, SPENT, undefined],
+] as const) {
+  test(name, async ($, on) => {
+    const { clock } = setUp(on, () => HIT);
+    on("session.authorize", () => ({ value: { handle: "h", kind: "bearer" } }));
+    on("http.fetch", () => ({
+      value: { status, ok: status === 200, headers: {}, text: JSON.stringify({ extra_usage: extra }) },
+    }));
+    await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
+    await clock.advance(1000);
+
+    const ui = await $.ui.mount({ ...BAND, surface: "terminal" });
+    expect(await ui.find({ type: "Text", text: /^Chat 25%$/ })).toBeDefined();
+    expect((await ui.find({ type: "Text", text: /^credits/ }))?.text).toBe(shown);
+    await ui.unmount();
+  });
+}
