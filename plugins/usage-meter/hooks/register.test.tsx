@@ -20,12 +20,13 @@ const BAND = {
 
 const USAGE = { context: { tokens: 50_000, window: 200_000, percent: 25 }, rateLimits: [] };
 
-function setUp(on: Parameters<Parameters<typeof test>[1]>[1], fork: () => unknown) {
+function setUp(on: Parameters<Parameters<typeof test>[1]>[1], fork: () => unknown, limits: Record<string, number> = {}) {
   const clock = mock.clock(on, { now: START });
   mock.store(on, { lastTurnEnd: { s1: START } });
   const forks: string[] = [];
   on("session.id", () => ({ value: "s1" }));
-  on("session.usage", () => ({ value: USAGE }));
+  const rateLimits = Object.entries(limits).map(([kind, percentUsed]) => ({ kind, percentUsed }));
+  on("session.usage", () => ({ value: { ...USAGE, rateLimits } }));
   on("command.register", () => ({ value: { command: "keepwarm" } }));
   on("session.start", (_, e) => ({ cwd: e.cwd }));
   on("ui.toast", () => ({ value: undefined }));
@@ -136,15 +137,20 @@ const SPENT = {
   decimal_places: 2,
 };
 
-for (const [name, status, extra, shown] of [
-  ["spent credits show against the monthly limit", 200, SPENT, "credits £0.76/£15"],
-  ["spent credits show alone without a limit", 200, { ...SPENT, monthly_limit: null }, "credits £0.76"],
-  ["unspent credits are hidden", 200, { ...SPENT, used_credits: 0 }, undefined],
-  ["disabled credits are hidden", 200, { ...SPENT, is_enabled: false }, undefined],
-  ["a failed request hides credits", 500, SPENT, undefined],
+const WEEK_FULL = { five_hour: 20, seven_day: 100 };
+
+for (const [name, limits, status, extra, shown] of [
+  ["spent credits show against the monthly limit", WEEK_FULL, 200, SPENT, "£0.76/£15"],
+  ["spent credits show alone without a limit", WEEK_FULL, 200, { ...SPENT, monthly_limit: null }, "£0.76"],
+  ["spent credits show when only the 5-hour limit is full", { five_hour: 100, seven_day: 20 }, 200, SPENT, "£0.76/£15"],
+  ["spent credits are hidden below 100% of both limits", { five_hour: 99, seven_day: 99 }, 200, SPENT, undefined],
+  ["spent credits are hidden without any limits", {}, 200, SPENT, undefined],
+  ["unspent credits are hidden", WEEK_FULL, 200, { ...SPENT, used_credits: 0 }, undefined],
+  ["disabled credits are hidden", WEEK_FULL, 200, { ...SPENT, is_enabled: false }, undefined],
+  ["a failed request hides credits", WEEK_FULL, 500, SPENT, undefined],
 ] as const) {
   test(name, async ($, on) => {
-    const { clock } = setUp(on, () => HIT);
+    const { clock } = setUp(on, () => HIT, limits);
     on("session.authorize", () => ({ value: { handle: "h", kind: "bearer" } }));
     on("http.fetch", () => ({
       value: { status, ok: status === 200, headers: {}, text: JSON.stringify({ extra_usage: extra }) },
@@ -154,7 +160,7 @@ for (const [name, status, extra, shown] of [
 
     const ui = await $.ui.mount({ ...BAND, surface: "terminal" });
     expect(await ui.find({ type: "Text", text: /^Chat 25%$/ })).toBeDefined();
-    expect((await ui.find({ type: "Text", text: /^credits/ }))?.text).toBe(shown);
+    expect((await ui.find({ type: "Text", text: /^£/ }))?.text).toBe(shown);
     await ui.unmount();
   });
 }

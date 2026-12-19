@@ -110,10 +110,10 @@ function money(minor: number, currency: string, decimals: number) {
 
 function creditsText({ used, limit, currency, decimals }: Credits) {
   const spent = money(used, currency, decimals);
-  if (limit === undefined) return `credits ${spent}`;
+  if (limit === undefined) return spent;
   const isWhole = limit % 10 ** decimals === 0;
 
-  return `credits ${spent}/${money(isWhole ? limit / 10 ** decimals : limit, currency, isWhole ? 0 : decimals)}`;
+  return `${spent}/${money(isWhole ? limit / 10 ** decimals : limit, currency, isWhole ? 0 : decimals)}`;
 }
 
 function tone(percent: number) {
@@ -382,7 +382,10 @@ export const register: Register = (on) => {
         );
       }
     }
-    if (spend !== null) {
+    const isLimitReached = meter?.limits.some(
+      (limit) => (limit.kind === "five_hour" || limit.kind === "seven_day") && Math.round(limit.percentUsed) >= 100,
+    );
+    if (spend !== null && isLimitReached) {
       const percent = spend.limit ? (spend.used / spend.limit) * 100 : 0;
       parts.push(<Text color={tone(percent)}>{creditsText(spend)}</Text>);
     }
