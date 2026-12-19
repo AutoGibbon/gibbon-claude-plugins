@@ -30,7 +30,8 @@ anything.
 Go back through the conversation and collect:
 
 - results: tests run and what they showed, measurements, verified findings, hypotheses still open;
-- decisions and agreements, including ones the user made in passing ("go with 0.7", "drop test 18");
+- decisions and agreements, including ones the user made in passing ("go with 0.7", "drop test 18"), keeping what the
+  user asked for or said apart from figures Claude worked out;
 - approaches tried or considered and rejected, with the reason, so the next session doesn't retry them;
 - assumptions the next step depends on that were settled only in discussion;
 - the agreed next step, and anything deferred for later, with enough detail to act on without this chat (addresses,
@@ -100,7 +101,8 @@ Replace `FIRST` with this session's first commit, so the review covers the work 
 
 Compare its answer with what this session intends next. Treat every difference as a gap in the docs, not a mistake
 by the reader: fix the docs, commit the fixes, and tell the user what you added. Cut each restatement it reports to a
-link to the fact's home, and move each removed line it reports to where it belongs; ask the user about any you think
+link to the fact's home, and move each removed line it reports to where it belongs. Never cut what the user asked for
+and leave only a figure derived from it: keep the goal beside the figure, or cut both to the link. Ask the user about any you think
 it got wrong. If the project has no CLAUDE.md,
 name its status doc in the prompt instead. If subagents aren't available, re-read the status doc's next step and ask
 whether a fresh session could act on it alone.

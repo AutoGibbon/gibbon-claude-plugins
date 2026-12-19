@@ -29,6 +29,9 @@ Hooks, in every project with `docs/state/`:
   if the user agreed to it or it follows from a decision they made, or else restore it from a saved copy and tell
   them. A change that makes an entry match the last commit again, such as restoring a value, isn't reported.
 
+[Labels for results and decisions](../../docs/result-labels.md) explains why the session routine labels results instead of
+calling them "accepted", and what to try if that falls short.
+
 When adding a safeguard, prefer a hook that checks the result whatever tool produced it, exiting early when nothing it
 checks changed, over a rule restricting which tools Claude uses. Tool rules narrow how Claude works and miss whatever
 goes around them.

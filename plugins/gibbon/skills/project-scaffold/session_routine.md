@@ -26,6 +26,19 @@
   list as it becomes one, and raise any it has ruled out. Raise any other task the answer changes or makes unneeded.
 - **End** (the `gibbon:wrap-up` skill): set statuses and `next` flags, add or fill `tests.json` entries, update
   `environment.json`, rewrite `docs/status.md`, commit. Don't end a session with uncommitted work.
+- **Labels for results and decisions:** in docs and state files, don't write that something is "accepted". Say which of
+  these it is:
+  - **Goal:** what the user asked for, in their words, with each figure marked rough or firm. Ask before changing it.
+  - **Liked:** what the user saw or tried, where, and what they said about it. One good result, not the only one
+    allowed: it can change if the result is still good.
+  - **Tolerated:** a flaw the user put up with. Improving it is welcome.
+  - **Worked out:** a figure or rule Claude derived, and the goal it serves. Claude can change it freely.
+  - **Constraint:** only a limit the user set or one the system imposes, saying which. Ask before changing the user's;
+    show evidence before dropping the system's. Claude's own figure is never a constraint.
+- **Using a past result:** a pass covers only what the user commented on or was asked to judge, not the figures recorded
+  beside it. Before holding a past result against an idea, or calling a figure a target, read its source and tell the
+  user what they saw and said. Older docs say "accepted" for any of these labels: check the source, and relabel the
+  line when you edit it. Approval of a proposal doesn't turn its figures into goals.
 - **Routine replies:** open with one line; add detail below it only when the result is unexpected or needs the user.
   `status?` → the current state, then `next: <task id>`.
   `test <n> complete` → after writing up the results, `test <n>: pass|fail · <main finding> · next: <step>`.
