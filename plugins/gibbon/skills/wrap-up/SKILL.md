@@ -91,20 +91,20 @@ it fills gaps from the conversation without noticing, so spawn a read-only subag
 > files. Report: which task you'd work on, what done looks like for it, your first three concrete steps, what
 > you'd need to ask the user before starting, and anything that reads as ambiguous, contradictory or stale.
 > Then review the doc changes in `git diff FIRST^..HEAD` against the rest of the repo, and report, giving both
-> locations: added text that restates a fact which can still change (deployed builds, settings, task or test
-> status, next steps, open decisions) already recorded elsewhere, and lines removed from `docs/status.md` whose
-> content is now recorded nowhere. Skip copies of fixed records, such as a test's results repeated in a findings
-> summary, a `tests.json` result or a conclusion, and short restatements in `docs/status.md` that save a startup
-> lookup. A link to a fact's home, without its figures, is not a restatement.
+> locations: statements that disagree with each other; live state (deployed builds, task or test status, task order)
+> copied into a doc where its reader doesn't need it; and lines removed from `docs/status.md` whose content is now
+> recorded nowhere. Repetition alone is not a fault. Don't report text that helps the reader where it is, such as
+> context, a reason, a limit, a goal, a figure needed to follow the passage, or what a table row contains.
 
 Replace `FIRST` with this session's first commit, so the review covers the work commits as well as the wrap-up.
 
 Compare its answer with what this session intends next. Treat every difference as a gap in the docs, not a mistake
-by the reader: fix the docs, commit the fixes, and tell the user what you added. Cut each restatement it reports to a
-link to the fact's home, and move each removed line it reports to where it belongs. Never cut what the user asked for
-and leave only a figure derived from it: keep the goal beside the figure, or cut both to the link. Ask the user about any you think
-it got wrong. If the project has no CLAUDE.md,
-name its status doc in the prompt instead. If subagents aren't available, re-read the status doc's next step and ask
+by the reader: fix the docs, commit the fixes, and tell the user what you added. Correct whichever of two disagreeing
+statements is wrong. Cut copied live state to a link only if the passage still makes sense without opening it.
+Otherwise keep it, and keep it when unsure. Move each removed line it reports to where it belongs. Never cut what the
+user asked for and leave only a figure derived from it: keep the goal beside the figure, or cut both to the link. Ask
+the user about any you think it got wrong. If the project has no CLAUDE.md, name its status doc in the prompt
+instead. If subagents aren't available, re-read the status doc's next step and ask
 whether a fresh session could act on it alone.
 
 ## 6. Report and hand over
@@ -114,7 +114,7 @@ Reply briefly with:
 - where things stand and the next step, as the docs now record it;
 - the files changed, one line each, and the commit hashes;
 - what the cold read got wrong or asked about, and what you added to the docs because of it;
-- the restatements and removed lines it reported, and what you did with each;
+- any contradictions, copied live state and removed lines it reported, and what you did with each;
 - anything left uncommitted or unresolved, and why.
 
 End by telling the user the state is saved and they can start a fresh session (`/clear` or a new chat), and which

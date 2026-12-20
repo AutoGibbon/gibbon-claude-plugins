@@ -12,10 +12,12 @@
   If another task was set `done` earlier in this session, suggest `gibbon:wrap-up` and a fresh session before starting
   this one, once. Carry on if the user declines.
 - **During:** update a JSON entry in `docs/state/` when its state changes, not at the end. Write an open question into
-  its findings doc, and a note for an upcoming task into the doc its `detail` points to, when it comes up. Record a
-  fact that can still change once, in its home; elsewhere link to it without repeating its figures. When a
-  result answers an open question, take it off its list in the same commit. Commit after each finished step, with a
-  message saying what changed and why.
+  its findings doc, and a note for an upcoming task into the doc its `detail` points to, when it comes up. Give each
+  fact that can still change one home, kept current, and link to it from elsewhere. Repeat as much of it beside the
+  link as the reader needs to follow the passage. Keep live state (deployed builds, task and test status) in
+  `docs/state/` only, apart from short mentions in `docs/status.md`. When a fact changes, search for its other
+  mentions and update them in the same commit. When a result answers an open question, take it
+  off its list in the same commit. Commit after each finished step, with a message saying what changed and why.
 - **Writing a test:** start the file from `{plugin}/skills/project-scaffold/templates/test.md`, follow
   `docs/tests/README.md` if the project has one, and add the test to `docs/state/tests.json`.
 - **Done:** record in `evidence` what showed it: a test, a command and its output, or the user's confirmation. For
