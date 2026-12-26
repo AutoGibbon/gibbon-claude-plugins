@@ -83,8 +83,9 @@ If the project has `docs/state/` (the layout in `${CLAUDE_PLUGIN_ROOT}/skills/pr
 ## 5. Cold-read the handoff
 
 Read the handoff as a fresh session would, from the committed state. This session can't judge its own docs, because
-it fills gaps from the conversation without noticing, so spawn a read-only subagent on Sonnet (Agent tool
-`model: "sonnet"`) and give it only this prompt, with no summary of the session or hint of what you expect:
+it fills gaps from the conversation without noticing, so spawn a read-only subagent on Opus at low effort (Agent tool
+`model: "opus"`, `effort: "low"`) and give it only this prompt, with no summary of the session or hint of what you
+expect:
 
 > This is the start of a fresh session in this project. Follow the project's CLAUDE.md startup routine (if the
 > project has `docs/state/`, run `python -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/session_start.py"` from the project
