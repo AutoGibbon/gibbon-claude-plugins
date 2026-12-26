@@ -64,8 +64,9 @@ If the project has `docs/state/` (the layout in `${CLAUDE_PLUGIN_ROOT}/skills/pr
 - Set task statuses, evidence and `next` flags in `tasks.json`, with what showed each `done`: a test, a command and
   its output, or the user's confirmation.
 - Add or fill `tests.json` entries, and update `environment.json`.
-- Rewrite `docs/status.md` as focus and half-done work, rather than appending to it. Put notes for upcoming
-  tasks in their `detail` docs and facts in findings, as "What `status.md` holds" in `layout.md` says.
+- Rewrite `docs/status.md` as a primer for the next session, rather than appending to it. Keep a line only if that
+  session would go wrong or lose time without it, and add any such line that is missing. Put notes for upcoming tasks
+  in their `detail` docs and facts in findings, as "What `status.md` holds" in `layout.md` says.
 - Run the session start check, `python -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/session_start.py"`, from the project
   directory. Fix its errors before committing. Report its warnings to the user, such as a task
   started this session with no `done_when`, rather than filling them in without asking.
@@ -92,17 +93,20 @@ it fills gaps from the conversation without noticing, so spawn a read-only subag
 > you'd need to ask the user before starting, and anything that reads as ambiguous, contradictory or stale.
 > Then review the doc changes in `git diff FIRST^..HEAD` against the rest of the repo, and report, giving both
 > locations: statements that disagree with each other; live state (deployed builds, task or test status, task order)
-> copied into a doc where its reader doesn't need it; and lines removed from `docs/status.md` whose content is now
-> recorded nowhere. Repetition alone is not a fault. Don't report text that helps the reader where it is, such as
-> context, a reason, a limit, a goal, a figure needed to follow the passage, or what a table row contains.
+> copied into a doc where its reader doesn't need it; lines removed from `docs/status.md` whose content is now
+> recorded nowhere; and lines now in `docs/status.md` that neither the next task nor half-done work needs.
+> Repetition alone is not a fault. Don't report text that helps the reader where it is, such as context, a reason,
+> a limit, a goal, a figure needed to follow the passage, or what a table row contains.
 
 Replace `FIRST` with this session's first commit, so the review covers the work commits as well as the wrap-up.
 
 Compare its answer with what this session intends next. Treat every difference as a gap in the docs, not a mistake
 by the reader: fix the docs, commit the fixes, and tell the user what you added. Correct whichever of two disagreeing
 statements is wrong. Cut copied live state to a link only if the passage still makes sense without opening it.
-Otherwise keep it, and keep it when unsure. Move each removed line it reports to where it belongs. Never cut what the
-user asked for and leave only a figure derived from it: keep the goal beside the figure, or cut both to the link. Ask
+Otherwise keep it, and keep it when unsure. Move each removed line it reports to where it belongs. Remove
+each unneeded `docs/status.md` line it reports, first moving anything still useful to the doc it belongs in, but keep
+one you know the next session needs. Never cut what the user asked for and leave only a figure derived
+from it: keep the goal beside the figure, or cut both to the link. Ask
 the user about any you think it got wrong. If the project has no CLAUDE.md, name its status doc in the prompt
 instead. If subagents aren't available, re-read the status doc's next step and ask
 whether a fresh session could act on it alone.
@@ -114,7 +118,7 @@ Reply briefly with:
 - where things stand and the next step, as the docs now record it;
 - the files changed, one line each, and the commit hashes;
 - what the cold read got wrong or asked about, and what you added to the docs because of it;
-- any contradictions, copied live state and removed lines it reported, and what you did with each;
+- any contradictions, copied live state, and removed or unneeded lines it reported, and what you did with each;
 - anything left uncommitted or unresolved, and why.
 
 End by telling the user the state is saved and they can start a fresh session (`/clear` or a new chat), and which

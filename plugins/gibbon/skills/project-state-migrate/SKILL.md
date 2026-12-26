@@ -83,7 +83,8 @@ changelog or git history.
    them from `.claude/settings.json`. Set `"PYTHONUTF8": "1"` under `env` in `.claude/settings.json`, creating the
    file if there is none and keeping its other settings. Run
    `python -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/session_start.py"` until it passes with no notes.
-4. **Trim the prose docs.** Cut `docs/status.md` to focus and half-done work, linking to `docs/state/`.
+4. **Trim the prose docs.** Cut `docs/status.md` to what a fresh session needs to continue the work in progress, by the
+   test in "What `status.md` holds" in `layout.md`, linking to `docs/state/`.
    In other docs, replace "Next" lists and any status wording or dated history ("done", "(next)", "Answered:",
    "Partly answered", "settled on", "seen in tests") with a link to `tasks.json`; keep their reasoning and decisions.
    Where you keep a summary, check its claims against later findings and correct any that have been overtaken. Leave

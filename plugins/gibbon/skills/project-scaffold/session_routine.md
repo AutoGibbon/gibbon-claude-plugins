@@ -17,7 +17,9 @@
   link as the reader needs to follow the passage. Keep live state (deployed builds, task and test status) in
   `docs/state/` only, apart from short mentions in `docs/status.md`. When a fact changes, search for its other
   mentions and update them in the same commit. When a result answers an open question, take it
-  off its list in the same commit. Commit after each finished step, with a message saying what changed and why.
+  off its list in the same commit. When you edit `docs/status.md`, update the whole file for the next session: replace
+  what has moved on instead of adding to it, and cut finished steps and test history. Commit after each finished
+  step, with a message saying what changed and why.
 - **Writing a test:** start the file from `{plugin}/skills/project-scaffold/templates/test.md`, follow
   `docs/tests/README.md` if the project has one, and add the test to `docs/state/tests.json`.
 - **Done:** record in `evidence` what showed it: a test, a command and its output, or the user's confirmation. For
@@ -27,7 +29,8 @@
   specified list, check it against the answer: propose the items it has made precise as tasks, taking each off the
   list as it becomes one, and raise any it has ruled out. Raise any other task the answer changes or makes unneeded.
 - **End** (the `gibbon:wrap-up` skill): set statuses and `next` flags, add or fill `tests.json` entries, update
-  `environment.json`, rewrite `docs/status.md`, commit. Don't end a session with uncommitted work.
+  `environment.json`, rewrite `docs/status.md` as a primer for the next session, commit. Don't end a session with
+  uncommitted work.
 - **Labels for results and decisions:** in docs and state files, don't write that something is "accepted". Say which of
   these it is:
   - **Goal:** what the user asked for, in their words, with each figure marked rough or firm. Ask before changing it.
