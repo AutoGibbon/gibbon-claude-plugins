@@ -11,7 +11,7 @@ notes, git as the history, and a script that checks the environment at session s
 | Work items: workstreams, tasks, spec and acceptance items, release steps | `docs/state/tasks.json` | JSON | Claude changes `status`, `evidence`, `blocked_by`, `next` and `updated`. Adding, removing or rewording an item needs the user's agreement |
 | Tests | `docs/state/tests.json`, plus one `.md` file per test in `docs/tests/` with its steps and results | JSON index, Markdown detail | Claude adds entries and fills in results. A test's `checks` doesn't change after it runs |
 | Environment: builds, deployed artefacts, installed tools or mods that affect tests | `docs/state/environment.json` | JSON | Updated whenever something is built, deployed, installed or toggled |
-| What a fresh session needs to continue the work in progress | `docs/status.md` | Freeform Markdown, under about 60 lines | Updated as a whole when it changes, not appended to |
+| What a fresh session needs to continue the work in progress | `docs/status.md` | Freeform Markdown, under about 60 lines | Revised as a whole when work moves on, not appended to |
 | What happened and when | git commits, test files, the project's changelog | — | Never copied back into `status.md` |
 | Session start check | The gibbon plugin's `scripts/session_start.py`, which runs the plugin's `scripts/check_state.py`, run by the plugin's `SessionStart` hook | Script | Read-only |
 | The project's own environment checks | `tools/project_checks.py`: `check(root, env)` returns a message for each check that fails, or `(problems, notes)` or `(problems, notes, info)`: notes are raised with the user without failing the check, info is current state for Claude alone | Script | Read-only |
