@@ -293,8 +293,8 @@
           ["done when", list(t.done_when)],
           ["evidence", list(t.evidence)],
           ["blocked by", esc(t.blocked_by)],
-          ["after", links(t.depends_on)],
-          ["before", links(waiting)],
+          ["depends on", links(t.depends_on)],
+          ["needed by", links(waiting)],
           ["detail", t.detail ? `<code>${esc(t.detail)}</code>` : ""],
           ["updated", esc(t.updated)],
         ].filter(([, v]) => v);
