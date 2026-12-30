@@ -23,6 +23,16 @@
 - **Checkpoints:** when a step is finished, such as a build committed or a test written up, and the context has passed
   about 120k tokens, suggest `gibbon:checkpoint` in one line before the next step. Estimate the size from how much has
   been read if no count is shown. Keep `gibbon:wrap-up` for the end of a batch of work.
+- **Delegating:** the user's standing request is to give one background subagent, without asking first, any agreed build
+  and any analysis of test logs likely to take over about 15 tool calls. Run one at a time unless the user asks for
+  more. Keep questions, decisions, `docs/state/`, commits and deploys in the main session.
+  - **Before:** don't read the source first. Brief it with the goal, the `done_when`, links to the docs, what is ruled
+    out and which files it may change. Tell it to work in this checkout, skip this routine and not start subagents.
+  - **Report:** at most about 1,500 characters: the result, checks run with their output, doubts, and choices for the
+    user. Detail goes in the findings doc.
+  - **After:** rerun its checks and look at `git diff --stat`; don't re-read the code. Send fixes and follow-up
+    questions to the same subagent.
+  - **Do directly:** small edits, and tuning where each step needs the user's eye.
 - **Writing a test:** start the file from `{plugin}/skills/project-scaffold/templates/test.md`, follow
   `docs/tests/README.md` if the project has one, and add the test to `docs/state/tests.json`.
 - **Done:** record in `evidence` what showed it: a test, a command and its output, or the user's confirmation. For
