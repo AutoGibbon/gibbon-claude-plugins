@@ -34,6 +34,9 @@ Hooks, in every project with `docs/state/`:
 [Labels for results and decisions](../../docs/result-labels.md) explains why the session routine labels results instead of
 calling them "accepted", and what to try if that falls short.
 
+[Delegation review](../../docs/delegation-review.md) has the baseline and method for judging the session routine's
+Delegating rule and `gibbon:checkpoint`. Read it when reviewing or changing either.
+
 When adding a safeguard, prefer a hook that checks the result whatever tool produced it, exiting early when nothing it
 checks changed, over a rule restricting which tools Claude uses. Tool rules narrow how Claude works and miss whatever
 goes around them.
