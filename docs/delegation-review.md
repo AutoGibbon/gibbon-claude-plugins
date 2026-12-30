@@ -10,6 +10,8 @@ delegation rule and the checkpoint skill. Review once about five weatherMod sess
 - **Checkpoints** (0.6.33, `291c2d4`): [`gibbon:checkpoint`](../plugins/gibbon/skills/checkpoint/SKILL.md) saves
   unrecorded work mid-batch so the user can `/clear` or `/compact`. The routine suggests it from about 120k tokens.
 - **weatherMod** (`3fcfb558` in that repo): `CLAUDE.md` no longer says to ask before starting an agent.
+- **weatherMod's test skills** (`ee9c3348` in that repo): `test-setup` and `test-writeup` say which steps a subagent does
+  and which stay in the main session.
 
 The aim is a main session that talks to the user, decides and checks, and stays small. Before this, most context growth
 came from long stretches where Claude read, built or analysed alone after a "yes, build" or "test 200 complete".
@@ -24,6 +26,8 @@ The last 30 weatherMod sessions before the change, 2026-12-28 to 2026-12-30:
 | Highest peak context | 456k | under 250k |
 | Growth from stretches of 40k or more | 72% | well down |
 | Agents other than wrap-up's cold read | 1 of 19 | one per large build or log analysis |
+| Context added per `test-setup` run, median of 9 | 48k | well down |
+| Context added per `test-writeup` run, median of 12 | 80k | well down |
 | Usage per session, agents included | 1.45 | no target: checkpoints make sessions shorter |
 | Usage per commit, agents included | 0.27 | not much above 0.27 |
 
