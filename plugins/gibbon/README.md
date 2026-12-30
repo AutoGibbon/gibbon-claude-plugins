@@ -5,7 +5,9 @@ Claude Code plugin for project state tracking.
 - `gibbon:project-scaffold` - set up a new project's state layout. `skills/project-scaffold/layout.md` defines the
   layout every gibbon skill shares.
 - `gibbon:project-state-migrate` - audit an existing project's state tracking and optionally migrate it to the layout.
-- `gibbon:wrap-up` - record session state and commit before starting a fresh session.
+- `gibbon:checkpoint` - save what isn't recorded yet partway through a batch, so the user can `/clear` or `/compact` and
+  carry on.
+- `gibbon:wrap-up` - end a batch: record session state, commit, and have a fresh agent check the handoff.
 - `gibbon:chart-workstream` - start a workstream whose route isn't clear yet: agree its goal, survey the area, create
   the tasks that can be stated now and list the rest as Not yet specified.
 - `gibbon:interview` - interview the user one question at a time, writing each result into the doc it settles and sending

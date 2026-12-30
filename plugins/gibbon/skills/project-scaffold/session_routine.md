@@ -9,8 +9,8 @@
   workstream isn't `in_progress` yet, check its `depends_on` are done and set it `in_progress` first, telling the user,
   and suggest `gibbon:chart-workstream` if it has no `detail` doc.
   A task that is an interview with the user runs through the `gibbon:interview` skill.
-  If another task was set `done` earlier in this session, suggest `gibbon:wrap-up` and a fresh session before starting
-  this one, once. Carry on if the user declines.
+  If another task was set `done` earlier in this session, suggest `gibbon:checkpoint` before starting this one, once.
+  Carry on if the user declines.
 - **During:** update a JSON entry in `docs/state/` when its state changes, not at the end. Write an open question into
   its findings doc, and a note for an upcoming task into the doc its `detail` points to, when it comes up. Give each
   fact that can still change one home, kept current, and link to it from elsewhere. Repeat as much of it beside the
@@ -20,6 +20,9 @@
   off its list in the same commit. When you edit `docs/status.md`, update the whole file for the next session: replace
   what has moved on instead of adding to it, and cut finished steps and test history. Commit after each finished
   step, with a message saying what changed and why.
+- **Checkpoints:** when a step is finished, such as a build committed or a test written up, and the context has passed
+  about 120k tokens, suggest `gibbon:checkpoint` in one line before the next step. Estimate the size from how much has
+  been read if no count is shown. Keep `gibbon:wrap-up` for the end of a batch of work.
 - **Writing a test:** start the file from `{plugin}/skills/project-scaffold/templates/test.md`, follow
   `docs/tests/README.md` if the project has one, and add the test to `docs/state/tests.json`.
 - **Done:** record in `evidence` what showed it: a test, a command and its output, or the user's confirmation. For

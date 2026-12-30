@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: End a working session so a fresh one can pick up without this conversation - record the session's state, results and agreed next steps in the project's own docs, commit, and tell the user to start a new session. Use whenever the user says "wrap up", "wrap it up", "let's stop here", "save state", "clean session", "fresh session", "start new", "hand off", or asks whether a clean session is worth it and the answer is yes. Works in any project; it adapts to wherever and however the project already records its state.
+description: End a working session so a fresh one can pick up without this conversation - record the session's state, results and agreed next steps in the project's own docs, commit, and tell the user to start a new session. Use whenever the user says "wrap up", "wrap it up", "let's stop here", "save state", "clean session", "fresh session", "start new", "hand off", or asks whether a clean session is worth it and the answer is yes. Works in any project; it adapts to wherever and however the project already records its state. Not for saving partway through a batch to clear the context and carry on (use gibbon:checkpoint).
 ---
 
 # Wrap up
@@ -73,12 +73,15 @@ If the project has `docs/state/` (the layout in `${CLAUDE_PLUGIN_ROOT}/skills/pr
 
 ## 4. Check and commit
 
+- Before committing, note `BASE` for the cold read: the last commit whose subject starts `Wrap up:`, from
+  `git log -1 --format=%h --grep="^Wrap up:"`. If there is none, use the parent of this session's first commit. A batch
+  can span several sessions separated by `gibbon:checkpoint` and `/clear`, and this covers all of them.
 - Check that links and paths you wrote resolve.
 - Run `git status` and look at what will be committed. Leave out scratch, build output, secrets and anything the
   project ignores. If unrelated or unexpected changes are present, ask before including them.
 - Commit to the current branch, following the project's and user's git rules: message style, attribution lines or
-  the rule against them, no pushing unless asked. Summarise the session's outcome in the message, not the steps
-  taken. If the rules say not to commit without asking, ask.
+  the rule against them, no pushing unless asked. Start the subject with `Wrap up:` and summarise the outcome
+  in the message, not the steps taken. If the rules say not to commit without asking, ask.
 
 ## 5. Cold-read the handoff
 
@@ -92,14 +95,14 @@ expect:
 > directory as its startup check), then read what it points you to for the next task. Don't change any
 > files. Report: which task you'd work on, what done looks like for it, your first three concrete steps, what
 > you'd need to ask the user before starting, and anything that reads as ambiguous, contradictory or stale.
-> Then review the doc changes in `git diff FIRST^..HEAD` against the rest of the repo, and report, giving both
+> Then review the doc changes in `git diff BASE..HEAD` against the rest of the repo, and report, giving both
 > locations: statements that disagree with each other; live state (deployed builds, task or test status, task order)
 > copied into a doc where its reader doesn't need it; lines removed from `docs/status.md` whose content is now
 > recorded nowhere; and lines now in `docs/status.md` that neither the next task nor half-done work needs.
 > Repetition alone is not a fault. Don't report text that helps the reader where it is, such as context, a reason,
 > a limit, a goal, a figure needed to follow the passage, or what a table row contains.
 
-Replace `FIRST` with this session's first commit, so the review covers the work commits as well as the wrap-up.
+Replace `BASE` with the commit noted in step 4, so the review covers the work commits as well as the wrap-up.
 
 Compare its answer with what this session intends next. Treat every difference as a gap in the docs, not a mistake
 by the reader: fix the docs, commit the fixes, and tell the user what you added. Correct whichever of two disagreeing
