@@ -4,10 +4,13 @@ A desk buddy watches your Claude Code session and says a short line aloud, in th
 
 | When | Line |
 |---|---|
-| You start a session, or come back to one after five minutes or more | Haiku writes a welcome from your message |
-| Claude finishes a turn of a minute or more | Haiku writes one from your message and Claude's reply, or stays silent if the reply is trivial |
-| Claude asks a question | Haiku writes one from the question |
+| You start a session, or come back to one after five minutes or more | A welcome that remarks on your message |
+| Claude finishes a turn of a minute or more | What happened and what you need to do, or nothing if the reply is trivial |
+| Claude asks a question | The question and its options |
 | Claude has waited about six seconds for permission | One of the character's `permission_lines`, picked at random |
+
+Apart from permission lines, each line is written in two steps. Haiku summarises what happened in plain words, then the
+model set by `writer_model` performs that summary as the character.
 
 The plugin stays silent for subagents, for headless `claude -p` runs, and when Claude stops with background tasks still
 running. A new line cuts off the one playing, whichever session it came from.
@@ -16,11 +19,14 @@ running. A new line cuts off the one playing, whichever session it came from.
 
 - Python 3.10 or later, and `ffplay` (part of FFmpeg), both on `PATH`.
 - `ELEVENLABS_API_KEY` in your environment. The key needs only Text to Speech access.
+- To use OpenRouter models, `OPENROUTER_API_KEY` or `OPEN_ROUTER_API_KEY` in your environment.
 
 ## Commands
 
 - `/voice-buddy:mute` toggles mute for every session; `/voice-buddy:mute on` and `off` set it.
 - `/voice-buddy:volume 50` sets the volume, 0 to 100, and plays a sample. With no number it shows the volume.
+- `/voice-buddy:model openai/gpt-6-luna` sets the model that writes the lines, after checking that OpenRouter has it.
+  `/voice-buddy:model haiku` goes back to Haiku. With no ID it shows the current model.
 - `/voice-buddy:character rocky` switches character. With no name it lists the characters available.
 
 ## Settings
@@ -35,8 +41,11 @@ The plugin creates `~/.claude/voice-buddy/config.json` when it first runs, and a
 - `greeting`: `true` to have the character greet you when you send the first message of a session.
 - `return_after_seconds`: the character welcomes you back when you send a message after Claude has been idle for this
   long, 300 by default. `0` turns it off.
+- `writer_model`: the model that writes the lines. `haiku`, the default, uses your Claude Code sign-in. An ID with a
+  slash, such as `openai/gpt-6-luna`, goes to OpenRouter. If that model fails or refuses, Haiku writes the line.
+  Models that can't turn thinking off are slow, and may use up their tokens before writing anything.
 
-Slash commands don't get a welcome. Haiku is told the time of day and roughly how long you were away.
+Slash commands don't get a welcome. The character is told the time of day and roughly how long you were away.
 
 Questions and permission prompts are always spoken, whatever these limits are.
 
@@ -51,14 +60,16 @@ A file there replaces a bundled character of the same name; copy [`rocky.md`](ch
 - `stability`, `similarity_boost`: ElevenLabs voice settings, each 0 to 1.
 - `line_prefix`: voice tags put before every line, such as `[robotic tone] [short pause]`. Give a list to have the
   plugin pick one at random for each line. `sample_line` and each permission line always get the same one.
-- `tag_bank`: voice tags such as `[sighs], [breathy], [teasing]`. For each line the plugin draws four at random, Haiku
-  places the ones that suit the news, and the plugin removes any others.
+- `tag_bank`: voice tags such as `[sighs], [breathy], [teasing]`. The character can use any of them, and any in the text below
+  the frontmatter. The plugin suggests four at random for each line, for variety, and removes tags found in neither place.
 - `filter_preset_id`, `distance`, `environment_id`, `send_level`, `background_noise_id`: ElevenLabs audio effects, such
   as `filter_preset_id: low_quality_phone`. ElevenLabs lists the IDs at `GET /v1/audio-effects/catalog`. Set effects
   here even if you picked them on its website, because the plugin sends them with each line.
 - `calls_claude`: what the character calls Claude. Give a list, such as `[Robot, Robot, Helper]`, to have the plugin
   pick one at random for each line; a name listed twice comes up more often.
-- `calls_user`: a name or list of names for you. The plugin has Haiku use one in about two lines out of five.
+- `calls_user`: a name or list of names for you. The plugin has the character use one in about two lines out of five.
+- `user_name_chance`: how often to use a `calls_user` name instead, from 0 to 1.
+- `writer_model`: a model for this character, used instead of the one in `config.json`.
 - `sample_line`: played when you set the volume.
 - `permission_lines`: a list of lines.
 - The text below the frontmatter describes the personality and speech style. Write `{claude}` where it names Claude, or
@@ -72,14 +83,22 @@ The plugin requests the audio of `sample_line` and each permission line once, th
 in `~/.claude/voice-buddy/cache/clips/<character>/`. Changing the line, voice, model, effects or `line_prefix` makes a
 new clip.
 
-The plugin itself sets the length limit, puts what you need to do first, and tells Haiku to report failures accurately
-and leave out code, secrets and names. These rules override the character.
+The character decides style, mood, order and emphasis. The plugin's own rules come first on five points: facts about the
+work come only from the summary, anything you need to do is clear, the line stays under 300 characters, Claude is called
+by the name picked for the line, and recent lines aren't repeated.
 
 ## Cost and privacy
 
-Each line is one Haiku call on your Claude Code sign-in, plus about 300 characters at most of ElevenLabs credit and the
-`line_prefix`. ElevenLabs receives only the spoken line. The rule against secrets and names is an instruction
-to Haiku, not a filter.
+Each line is two Haiku calls on your Claude Code sign-in, or one Haiku call and one OpenRouter call, plus about 300
+characters at most of ElevenLabs credit and the `line_prefix`.
+
+- Haiku sees your message and Claude's reply.
+- An OpenRouter model sees Haiku's summary, the character file's text and the last few spoken lines. Requests ask
+  OpenRouter to use only hosts that don't collect data.
+- ElevenLabs sees the spoken line.
+
+Haiku is told to leave secrets and names out of the summary. That is an instruction, not a filter, and a name can slip
+through.
 
 ## Troubleshooting
 
