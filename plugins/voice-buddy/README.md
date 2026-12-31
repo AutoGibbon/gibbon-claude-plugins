@@ -70,7 +70,7 @@ and leave out code, secrets and names. These rules override the character.
 
 ## Cost and privacy
 
-Each line is one Haiku call on your Claude Code sign-in, plus up to 300 characters of ElevenLabs credit and the
+Each line is one Haiku call on your Claude Code sign-in, plus about 300 characters at most of ElevenLabs credit and the
 `line_prefix`. ElevenLabs receives only the spoken line. The rule against secrets and names is an instruction
 to Haiku, not a filter.
 
