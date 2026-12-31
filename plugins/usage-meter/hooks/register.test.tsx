@@ -87,7 +87,7 @@ test("a ping that finds the cache cold stops keep-warm and says so", async ($, o
 
 for (const isCleared of [false, true]) {
   test(`a message after the cache expires is ${isCleared ? "sent after /clear" : "held without /clear"}`, async ($, on) => {
-    const { clock, forks } = setUp(on, () => HIT);
+    const { clock, forks } = setUp(on, () => HIT, { five_hour: 40, seven_day: 60 });
     on("session.end", (_, e) => ({ sessionId: e.sessionId }));
     const sent: string[] = [];
     on("prompt.submit", (_, e) => {
@@ -105,6 +105,9 @@ for (const isCleared of [false, true]) {
     expect(forks.length).toBe(0);
     const ui = await $.ui.mount({ ...BAND, surface: "terminal" });
     expect((await ui.find({ type: "Text", text: /warm|cold|ping/ })) === undefined).toBe(isCleared);
+    expect((await ui.find({ type: "Text", text: /^Chat/ })) === undefined).toBe(isCleared);
+    expect(await ui.find({ type: "Text", text: /^5hr 40%/ })).toBeDefined();
+    expect(await ui.find({ type: "Text", text: /^week 60%/ })).toBeDefined();
     await ui.unmount();
 
     await $.prompt.submit({ text: "hello", origin: { kind: "composer" } });

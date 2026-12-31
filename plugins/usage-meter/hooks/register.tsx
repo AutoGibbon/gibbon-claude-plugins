@@ -205,14 +205,17 @@ async function noteTtl($: EngineInterface, ttl: CacheTtl | undefined) {
   if (last !== null) await remember($, last);
 }
 
-/** Drop everything held about the current chat and turn keep-warm off, leaving the stored times of past chats. */
+/**
+ * Drop everything held about the current chat and turn keep-warm off, leaving the account's limits and the stored times
+ * of past chats.
+ */
 async function forgetChat($: EngineInterface) {
   lastStep = 0;
   nextTryAt = 0;
   await update($, keepWarm, () => ({ isOn: false, pings: 0, error: "" }));
   await update($, lastSent, () => null);
   await update($, held, () => null);
-  await update($, reading, () => null);
+  await update($, reading, (r) => r && { window: r.window, limits: r.limits });
   await update($, okUntil, () => 0);
 }
 
