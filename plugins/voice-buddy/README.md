@@ -25,7 +25,7 @@ running. A new line cuts off the one playing, whichever session it came from.
 
 ## Settings
 
-The first line spoken creates `~/.claude/voice-buddy/config.json`:
+The plugin creates `~/.claude/voice-buddy/config.json` when it first runs, and adds new settings to it after an update:
 
 - `character`: the name of a character, or the full path of a character file.
 - `muted`: `true` or `false`.

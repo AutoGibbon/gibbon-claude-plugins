@@ -131,14 +131,16 @@ def write_text(path, text):
 
 
 def load_config():
-    """Return the settings with defaults filled in, creating config.json if there is none."""
-    if not CONFIG.exists():
-        save_config(DEFAULTS)
-        USER_CHARACTERS.mkdir(parents=True, exist_ok=True)
+    """Return the settings, first adding any that config.json lacks to it with their default values."""
+    USER_CHARACTERS.mkdir(parents=True, exist_ok=True)
     try:
-        return {**DEFAULTS, **json.loads(CONFIG.read_text(encoding="utf-8-sig"))}
+        saved = json.loads(CONFIG.read_text(encoding="utf-8-sig")) if CONFIG.exists() else {}
     except ValueError as e:
         raise RuntimeError(f"{CONFIG} is not valid JSON: {e}") from e
+    config = {**DEFAULTS, **saved}
+    if config.keys() != saved.keys():
+        save_config(config)
+    return config
 
 
 def save_config(config):
