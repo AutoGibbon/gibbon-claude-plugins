@@ -28,10 +28,11 @@
   more. Keep questions, decisions, `docs/state/`, commits and deploys in the main session.
   - **Before:** don't read the source first. Brief it with the goal, the `done_when`, links to the docs, what is ruled
     out and which files it may change. Tell it to work in this checkout, skip this routine and not start subagents.
-  - **Report:** at most about 1,500 characters: the result, checks run with their output, doubts, and choices for the
-    user. Detail goes in the findings doc.
-  - **After:** rerun its checks and look at `git diff --stat`; don't re-read the code. Send fixes and follow-up
-    questions to the same subagent.
+  - **Report:** at most about 1,500 characters: the result, each check's command, outcome and saved output file,
+    whether any file it covers changed after it ran, doubts, and choices for the user. Detail goes in the findings doc.
+  - **After:** read the saved check output and `git diff --stat`; don't re-read the code. Don't rerun a check that ran
+    on the final code. Run only one that is missing, failed without explanation, or ran before a later change to what
+    it covers. Send fixes and follow-up questions to the same subagent.
   - **Do directly:** small edits, and tuning where each step needs the user's eye.
 - **Writing a test:** start the file from `{plugin}/skills/project-scaffold/templates/test.md`, follow
   `docs/tests/README.md` if the project has one, and add the test to `docs/state/tests.json`.
