@@ -41,6 +41,8 @@ The plugin creates `~/.claude/voice-buddy/config.json` when it first runs, and a
 - `greeting`: `true` to have the character greet you when you send the first message of a session.
 - `return_after_seconds`: the character welcomes you back when you send a message after Claude has been idle for this
   long, 300 by default. `0` turns it off.
+- `max_characters`: the length of a line, voice tags included, 300 by default. A line up to 50 over is still spoken
+  whole. A longer one is cut at its last full sentence.
 - `writer_model`: the model that writes the lines. `haiku`, the default, uses your Claude Code sign-in. An ID with a
   slash, such as `openai/gpt-6-luna`, goes to OpenRouter. If that model fails or refuses, Haiku writes the line.
   Models that can't turn thinking off are slow, and may use up their tokens before writing anything.
@@ -61,10 +63,12 @@ A file there replaces a bundled character of the same name; copy [`rocky.md`](ch
 - `line_prefix`: voice tags put before every line, such as `[robotic tone] [short pause]`. Give a list to have the
   plugin pick one at random for each line. `sample_line` and each permission line always get the same one.
 - `tag_bank`: voice tags such as `[sighs], [breathy], [teasing]`. The character can use any of them, and any in the text below
-  the frontmatter. The plugin suggests four at random for each line, for variety, and removes tags found in neither place.
+  the frontmatter. The plugin suggests a few at random for each line, for variety, and removes tags found in neither place.
 - `filter_preset_id`, `distance`, `environment_id`, `send_level`, `background_noise_id`: ElevenLabs audio effects, such
   as `filter_preset_id: low_quality_phone`. ElevenLabs lists the IDs at `GET /v1/audio-effects/catalog`. Set effects
   here even if you picked them on its website, because the plugin sends them with each line.
+- `tags_per_line`: how many voice tags to use in a line, as a range such as `3-6` or a maximum such as `2`. `0` means
+  none. The plugin removes any over the maximum. `line_prefix`, `sample_line` and permission lines don't count.
 - `calls_claude`: what the character calls Claude. Give a list, such as `[Robot, Robot, Helper]`, to have the plugin
   pick one at random for each line; a name listed twice comes up more often.
 - `calls_user`: a name or list of names for you. The plugin has the character use one in about two lines out of five.
@@ -85,7 +89,7 @@ new clip.
 
 The character decides style, mood, order and emphasis, and how much of the line is about the work at all. The plugin's own
 rules come first on a few points: facts about the work come only from the gist, a failure or missing test is mentioned,
-decisions are left to you, the line stays under 300 characters, Claude is called by the name picked for the line, and
+decisions are left to you, the line stays under `max_characters`, Claude is called by the name picked for the line, and
 recent lines aren't repeated.
 
 ## Cost and privacy

@@ -49,6 +49,7 @@ DEFAULTS = {
     "greeting": True,
     "return_after_seconds": 300,
     "writer_model": "haiku",
+    "max_characters": 300,
 }
 DEFAULT_MODEL = "eleven_v4_turbo"
 DEFAULT_SAMPLE = "This is how loud I am now."
@@ -61,12 +62,13 @@ EFFECTS = {
     "send_level": float,
     "background_noise_id": str,
 }
-# Lines longer than this are cut. It is above the 300 LINE_RULES asks for, so a small overrun is still spoken whole.
-MAX_LINE = 350
+# How far a line may run past max_characters before it is cut, so a small overrun is still spoken whole.
+OVERRUN = 50
 RECENT_LINES = 5
 # The share of lines that use one of the character's calls_user names, unless its user_name_chance says otherwise.
 USER_NAME_CHANCE = 0.4
-# How many tags from a character's tag_bank are suggested for each line, to vary which ones it uses.
+# How many tags from a character's tag_bank are suggested for each line, to vary which ones it uses, unless its
+# tags_per_line allows a different number.
 TAGS_SUGGESTED = 4
 OPENROUTER = "https://openrouter.ai/api/v1"
 # Matches a model declining to write the line, which would otherwise be spoken.
@@ -110,7 +112,7 @@ The character decides the style, mood, order and emphasis, and how voice tags ar
 - The details are on the user's screen. Touch on the news in a few words and never recite it: they only need to
   gather how it went, including a failure or missing test, and whether they are needed. The rest is yours.
 - If there is a decision, it is the user's. Never choose or recommend for them.
-- Stay under 300 characters, including voice tags.
+- Stay under {limit} characters, including voice tags.
 - Call the assistant "{claude}", in the third person, whatever your recent lines call it.
 - Speak to the user as "you". {user_rule}
 - Your recent lines have been heard already. Don't reuse their wording or repeat their news.
@@ -418,28 +420,55 @@ def summarise(event):
     return None if not summary or re.search(r"\bSILENT\b", summary) else summary
 
 
-def tidy(text, allowed):
+def tag_limits(character):
+    """Return the fewest and most voice tags the character's tags_per_line asks for in a line: "3-6" gives 3 and 6, and
+    "2" gives 0 and 2. Return None for both if it isn't set."""
+    value = str(character.get("tags_per_line") or "").strip()
+    if not value:
+        return None, None
+    match = re.fullmatch(r"(?:(\d+)\s*-\s*)?(\d+)", value)
+    if not match:
+        raise RuntimeError(f'tags_per_line should be a number or a range such as 3-6, not "{value}"')
+    return int(match[1] or 0), int(match[2])
+
+
+def tag_count_rule(fewest, most):
+    """Return the rule asking for between fewest and most voice tags, or "" if most is None."""
+    if most is None:
+        return ""
+    if not most:
+        return "\n- Use no voice tags in this line."
+    count = f"{fewest} to {most}" if fewest else f"at most {most}"
+    return f"\n- Use {count} voice tags in this line, counting each one in a group."
+
+
+def tidy(text, allowed, limit, most=None):
     """Return a model's reply as one line to speak: without markdown, without voice tags that aren't in allowed (unless
-    allowed is empty), and cut to MAX_LINE. Raise a RuntimeError if the model wrote nothing or refused."""
+    allowed is empty) or come after the first most tags, and cut if it runs more than OVERRUN past limit characters.
+    Raise a RuntimeError if the model wrote nothing or refused."""
     text = re.sub(r"[`*_#]", "", text)
     if allowed:
         text = re.sub(r"\[[^\[\]]*\]", lambda m: m[0] if m[0].lower() in allowed else "", text)
+    if most is not None:
+        for tag in reversed(list(re.finditer(r"\[[^\[\]]*\]", text))[most:]):
+            text = text[: tag.start()] + text[tag.end() :]
     line = unquote(re.sub(r"\s+", " ", text))
     spoken = re.sub(r"\[[^\[\]]*\]", "", line).strip()
     if not re.search(r"\w", spoken):
         raise RuntimeError("wrote nothing")
     if REFUSAL.match(spoken):
         raise RuntimeError(f"refused: {line[:100]}")
-    if len(line) > MAX_LINE:
-        cut = line[:MAX_LINE]
+    if len(line) > limit + OVERRUN:
+        cut = line[: limit + OVERRUN]
         end = max(cut.rfind(c) for c in ".!?…")
         line = cut[: end + 1] if end > 0 else cut
     return line
 
 
-def write_line(character, summary, session, model, welcome=""):
+def write_line(character, summary, session, model, limit, welcome=""):
     """Return the line that performs summary in the character's style, and the model that wrote it: model, or Haiku if
-    model fails. welcome is a rule from welcome_rule, or "" for an ordinary line."""
+    model fails. The line should stay under limit characters. welcome is a rule from welcome_rule, or "" for an
+    ordinary line."""
     recent = [
         f"- ({'this session' if r['session'] == session else 'another session'}) {r['line']}"
         for r in read_json(RECENT, [])
@@ -451,7 +480,9 @@ def write_line(character, summary, session, model, welcome=""):
     claude_name = random.choice(as_list(character.get("calls_claude")) or ["Claude"])
     persona = fill_name(character["persona"], claude_name)
     bank = tags_in(" ".join(as_list(character.get("tag_bank"))))
-    suggested = random.sample(bank, min(TAGS_SUGGESTED, len(bank)))
+    fewest, most = tag_limits(character)
+    suggested = random.sample(bank, min(TAGS_SUGGESTED if most is None else most, len(bank)))
+    tag_rule = TAG_BANK_RULE.format(bank=", ".join(bank), suggested=", ".join(suggested)) if bank else TAG_RULE
     user_names = as_list(character.get("calls_user"))
     if user_names and random.random() < float(character.get("user_name_chance") or USER_NAME_CHANCE):
         user_rule = f'Also address them once as "{random.choice(user_names)}", and by no other name.'
@@ -461,19 +492,20 @@ def write_line(character, summary, session, model, welcome=""):
         claude=claude_name,
         user_rule=user_rule,
         welcome_rule=welcome,
-        tag_rule=TAG_BANK_RULE.format(bank=", ".join(bank), suggested=", ".join(suggested)) if bank else TAG_RULE,
+        limit=limit,
+        tag_rule=tag_rule + tag_count_rule(fewest, most) if most != 0 else tag_count_rule(fewest, most).strip(),
         persona=persona,
     )
     allowed = {tag.lower() for tag in bank + tags_in(persona)}
     try:
         # Only OpenRouter IDs contain a slash.
         ask = ask_openrouter if "/" in model else ask_claude
-        return tidy(ask(model, rules, prompt), allowed), model
+        return tidy(ask(model, rules, prompt), allowed, limit, most), model
     except (RuntimeError, subprocess.TimeoutExpired) as e:
         if model == "haiku":
             raise
         log(f"{model} failed, using haiku: {e}")
-        return tidy(ask_claude("haiku", rules, prompt), allowed), "haiku"
+        return tidy(ask_claude("haiku", rules, prompt), allowed, limit, most), "haiku"
 
 
 def api_key(*names):
@@ -687,7 +719,7 @@ def handle(event):
         summarised = time.time()
     if summary:
         model = character.get("writer_model") or config["writer_model"]
-        line, writer = write_line(character, summary, session, model, welcome)
+        line, writer = write_line(character, summary, session, model, int(config["max_characters"]), welcome)
     if not line:
         log(f"{kind} silent")
         return
