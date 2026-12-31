@@ -50,10 +50,16 @@ A file there replaces a bundled character of the same name; copy [`rocky.md`](ch
 - `filter_preset_id`, `distance`, `environment_id`, `send_level`, `background_noise_id`: ElevenLabs audio effects, such
   as `filter_preset_id: low_quality_phone`. ElevenLabs lists the IDs at `GET /v1/audio-effects/catalog`. Set effects
   here even if you picked them on its website, because the plugin sends them with each line.
-- `calls_claude`: what the character calls Claude.
+- `calls_claude`: what the character calls Claude. Give a list, such as `[Robot, Robot, Helper]`, to have the plugin
+  pick one at random for each line; a name listed twice comes up more often.
+- `calls_user`: a name or list of names for you. The plugin has Haiku use one in about two lines out of five.
 - `sample_line`: played when you set the volume.
 - `permission_lines`: a list of lines.
-- The text below the frontmatter describes the personality and speech style.
+- The text below the frontmatter describes the personality and speech style. Write `{claude}` where it names Claude, or
+  `{Claude}` at the start of a sentence, and the plugin fills in the name picked for the line.
+
+Lists can be written as `[a, b]`, or with one `- "item"` per line, which items containing commas need. `line_prefix` and
+`tag_bank` can't use the `[a, b]` form, because brackets there mark voice tags.
 
 The plugin requests the audio of `sample_line` and each permission line once, the first time it's needed, and keeps it
 in `~/.claude/voice-buddy/cache/clips/<character>/`. Changing the line, voice, model, effects or `line_prefix` makes a
