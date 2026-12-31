@@ -5,12 +5,12 @@ A desk buddy watches your Claude Code session and says a short line aloud, in th
 | When | Line |
 |---|---|
 | You start a session, or come back to one after five minutes or more | A welcome that remarks on your message |
-| Claude finishes a turn of a minute or more | What happened and what you need to do, or nothing if the reply is trivial |
-| Claude asks a question | The question and its options |
+| Claude finishes a turn of a minute or more | How it went and whether you're needed, or nothing if the reply is trivial |
+| Claude asks a question | That Claude needs an answer, and what about |
 | Claude has waited about six seconds for permission | One of the character's `permission_lines`, picked at random |
 
-Apart from permission lines, each line is written in two steps. Haiku summarises what happened in plain words, then the
-model set by `writer_model` performs that summary as the character.
+Apart from permission lines, each line is written in two steps. Haiku gives the gist in a dozen words or so,
+without steps or details, then the model set by `writer_model` performs it as the character.
 
 The plugin stays silent for subagents, for headless `claude -p` runs, and when Claude stops with background tasks still
 running. A new line cuts off the one playing, whichever session it came from.
@@ -83,9 +83,10 @@ The plugin requests the audio of `sample_line` and each permission line once, th
 in `~/.claude/voice-buddy/cache/clips/<character>/`. Changing the line, voice, model, effects or `line_prefix` makes a
 new clip.
 
-The character decides style, mood, order and emphasis. The plugin's own rules come first on five points: facts about the
-work come only from the summary, anything you need to do is clear, the line stays under 300 characters, Claude is called
-by the name picked for the line, and recent lines aren't repeated.
+The character decides style, mood, order and emphasis, and how much of the line is about the work at all. The plugin's own
+rules come first on a few points: facts about the work come only from the gist, a failure or missing test is mentioned,
+decisions are left to you, the line stays under 300 characters, Claude is called by the name picked for the line, and
+recent lines aren't repeated.
 
 ## Cost and privacy
 
