@@ -38,6 +38,7 @@ BUNDLED_CHARACTERS = Path(__file__).resolve().parent.parent / "characters"
 
 DEFAULTS = {"character": "rocky", "muted": False, "volume": 80, "min_turn_seconds": 60, "cooldown_seconds": 180}
 DEFAULT_MODEL = "eleven_v4_turbo"
+DEFAULT_SAMPLE = "This is how loud I am now."
 # The character fields sent as ElevenLabs audio_effects, with the type each one takes.
 EFFECTS = {
     "filter_preset_id": str,
@@ -160,8 +161,9 @@ def load_character(name):
 
 
 def last_prompt(transcript):
-    """Return the user's latest typed message in the transcript file and the time it was sent, in seconds since the
-    epoch. The message is "" if none is found, and the time is None if it isn't known."""
+    """Return the user's latest message in the transcript file, typed or a slash command given to Claude, and the time
+    it was sent, in seconds since the epoch. The message is "" if none is found, and the time is None if it isn't
+    known."""
     try:
         with open(transcript, "rb") as f:
             f.seek(0, os.SEEK_END)
@@ -180,6 +182,10 @@ def last_prompt(transcript):
         if isinstance(content, list):
             content = "\n".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
         content = re.sub(r"<(system-reminder|task-notification)\b.*?</\1>", "", content or "", flags=re.S).strip()
+        # Commands that Claude Code runs itself, such as /clear, start with <command-name> and don't start a turn.
+        if content.startswith("<command-message>"):
+            parts = [re.search(rf"<{tag}>(.*?)</{tag}>", content, re.S) for tag in ("command-name", "command-args")]
+            content = " ".join(p[1].strip() for p in parts if p).strip()
         if content and not content.startswith("<"):
             try:
                 return content, datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00")).timestamp()
@@ -329,7 +335,9 @@ def situation_for(event):
 
 def too_soon(event, config, now):
     """Return why the end of this turn should pass without a line, or None if it should get one."""
-    sent = last_prompt(event.get("transcript_path"))[1]
+    prompt, sent = last_prompt(event.get("transcript_path"))
+    if prompt.startswith("/voice-buddy:"):
+        return "voice-buddy command"
     if sent and now - sent < config["min_turn_seconds"]:
         return f"turn took {now - sent:.0f}s"
     since = now - read_json(LAST_FINISH, 0)
@@ -409,8 +417,8 @@ def mute(state):
 
 
 def set_volume(value):
-    """Set the volume from value, a whole number from 0 to 100, print it and play a permission line as a sample. Print
-    the current volume if value is ""."""
+    """Set the volume from value, a whole number from 0 to 100, print it and play the character's sample_line. Print the
+    current volume if value is ""."""
     config = load_config()
     if not value:
         print(f"voice-buddy volume is {config['volume']}.")
@@ -422,10 +430,9 @@ def set_volume(value):
     config["volume"] = int(number)
     save_config(config)
     print(f"voice-buddy volume is {config['volume']}{' (muted)' if config['muted'] else ''}.")
-    character = load_character(config["character"])
-    lines = character.get("permission_lines")
-    if isinstance(lines, list) and not config["muted"]:
-        play(clip(character, lines[0]), config["volume"])
+    if not config["muted"]:
+        character = load_character(config["character"])
+        play(clip(character, character.get("sample_line") or DEFAULT_SAMPLE), config["volume"])
 
 
 def choose_character(name):

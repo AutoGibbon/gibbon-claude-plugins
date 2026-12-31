@@ -48,6 +48,7 @@ A file there replaces a bundled character of the same name; copy [`rocky.md`](ch
   as `filter_preset_id: low_quality_phone`. ElevenLabs lists the IDs at `GET /v1/audio-effects/catalog`. Set effects
   here even if you picked them on its website, because the plugin sends them with each line.
 - `calls_claude`: what the character calls Claude.
+- `sample_line`: played when you set the volume.
 - `permission_lines`: a list of lines. The plugin saves the audio of recent lines, so repeats cost nothing.
 - The text below the frontmatter describes the personality and speech style.
 

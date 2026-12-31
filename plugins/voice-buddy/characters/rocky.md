@@ -5,6 +5,7 @@ model: eleven_v4_turbo
 filter_preset_id: low_quality_phone
 calls_claude: Robot
 line_prefix: "[robotic tone] [short pause] [neutral]"
+sample_line: "This is Rocky volume. Good, question?"
 permission_lines:
   - "Robot stuck. Robot wants permission."
   - "Robot needs you. Yes or no, question?"
