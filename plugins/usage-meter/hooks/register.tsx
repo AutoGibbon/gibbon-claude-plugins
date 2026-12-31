@@ -205,6 +205,17 @@ async function noteTtl($: EngineInterface, ttl: CacheTtl | undefined) {
   if (last !== null) await remember($, last);
 }
 
+/** Drop everything held about the current chat and turn keep-warm off, leaving the stored times of past chats. */
+async function forgetChat($: EngineInterface) {
+  lastStep = 0;
+  nextTryAt = 0;
+  await update($, keepWarm, () => ({ isOn: false, pings: 0, error: "" }));
+  await update($, lastSent, () => null);
+  await update($, held, () => null);
+  await update($, reading, () => null);
+  await update($, okUntil, () => 0);
+}
+
 async function sendAnyway($: EngineInterface) {
   const message = await read($, held);
   if (!message) return;
@@ -262,6 +273,13 @@ export const register: Register = (on) => {
     void refreshCredits($);
 
     return started;
+  });
+
+  on("session.end", async ($, e, next) => {
+    // Forget the old chat here, because /clear carries on in this process without a session.start.
+    if (e.reason === "clear") await forgetChat($);
+
+    return next(e);
   });
 
   on("session.measure", async ($, e, next) => {

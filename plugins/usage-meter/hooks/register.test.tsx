@@ -85,6 +85,33 @@ test("a ping that finds the cache cold stops keep-warm and says so", async ($, o
   await ui.unmount();
 });
 
+for (const isCleared of [false, true]) {
+  test(`a message after the cache expires is ${isCleared ? "sent after /clear" : "held without /clear"}`, async ($, on) => {
+    const { clock, forks } = setUp(on, () => HIT);
+    on("session.end", (_, e) => ({ sessionId: e.sessionId }));
+    const sent: string[] = [];
+    on("prompt.submit", (_, e) => {
+      sent.push(e.text);
+      return { text: e.text };
+    });
+    await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
+    if (isCleared) {
+      await $.command.run({ command: "keepwarm", args: "on" });
+      await $.session.end({ reason: "clear", sessionId: "s1", resume: { id: "s1" } });
+    }
+
+    await clock.advance(53 * MIN);
+    await clock.advance(60 * MIN);
+    expect(forks.length).toBe(0);
+    const ui = await $.ui.mount({ ...BAND, surface: "terminal" });
+    expect((await ui.find({ type: "Text", text: /warm|cold|ping/ })) === undefined).toBe(isCleared);
+    await ui.unmount();
+
+    await $.prompt.submit({ text: "hello", origin: { kind: "composer" } });
+    expect(sent.length).toBe(isCleared ? 1 : 0);
+  });
+}
+
 async function reportTtl($: Parameters<Parameters<typeof test>[1]>[0], ttl: "5m" | "1h") {
   await $.session.measure({ ...USAGE, promptCache: { ttl }, changed: ["promptCache"] });
 }
