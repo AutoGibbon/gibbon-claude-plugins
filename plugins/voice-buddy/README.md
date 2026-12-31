@@ -49,8 +49,12 @@ A file there replaces a bundled character of the same name; copy [`rocky.md`](ch
   here even if you picked them on its website, because the plugin sends them with each line.
 - `calls_claude`: what the character calls Claude.
 - `sample_line`: played when you set the volume.
-- `permission_lines`: a list of lines. The plugin saves the audio of recent lines, so repeats cost nothing.
+- `permission_lines`: a list of lines.
 - The text below the frontmatter describes the personality and speech style.
+
+The plugin requests the audio of `sample_line` and each permission line once, the first time it's needed, and keeps it
+in `~/.claude/voice-buddy/cache/clips/<character>/`. Changing the line, voice, model, effects or `line_prefix` makes a
+new clip.
 
 The plugin itself sets the length limit, puts what you need to do first, and tells Haiku to report failures accurately
 and leave out code, secrets and names. These rules override the character.
@@ -58,7 +62,8 @@ and leave out code, secrets and names. These rules override the character.
 ## Cost and privacy
 
 Each line is one Haiku call on your Claude Code sign-in, plus up to 300 characters of ElevenLabs credit and the
-`line_prefix`. ElevenLabs receives only the spoken line. The rule against secrets and names is an instruction to Haiku, not a filter.
+`line_prefix`. ElevenLabs receives only the spoken line. The rule against secrets and names is an instruction
+to Haiku, not a filter.
 
 ## Troubleshooting
 

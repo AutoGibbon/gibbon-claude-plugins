@@ -134,7 +134,8 @@ def unquote(value):
 
 
 def load_character(name):
-    """Return the character called name as a dict of its frontmatter fields, plus its body as "persona"."""
+    """Return the character called name as a dict of its frontmatter fields, plus its body as "persona" and its file
+    name without the extension as "id"."""
     path = character_path(name)
     if not path:
         raise RuntimeError(f"no character called {name}")
@@ -157,6 +158,7 @@ def load_character(name):
     if not fields.get("voice_id"):
         raise RuntimeError(f"{path} has no voice_id")
     fields["persona"] = (match[2] or "").strip()
+    fields["id"] = path.stem
     return fields
 
 
@@ -248,9 +250,15 @@ def api_key():
     return key.strip()
 
 
-def clip(character, line):
-    """Return the path of the audio of line in the character's voice, after its line_prefix, generating it if it isn't
-    cached."""
+def fixed_lines(character):
+    """Return the lines written in the character's file, which are spoken as they are: permission lines and sample."""
+    lines = character.get("permission_lines")
+    return [*(lines if isinstance(lines, list) else []), character.get("sample_line") or DEFAULT_SAMPLE]
+
+
+def speech_request(character, line):
+    """Return the ElevenLabs request body for line in the character's voice, after its line_prefix, and the file name
+    its audio is cached under."""
     settings = {k: float(character[k]) for k in ("stability", "similarity_boost") if character.get(k)}
     text = f"{character.get('line_prefix', '')} {line}".strip()
     body = {"text": text, "model_id": character.get("model") or DEFAULT_MODEL}
@@ -260,12 +268,20 @@ def clip(character, line):
     if effects:
         body["audio_effects"] = effects
     data = json.dumps(body, sort_keys=True).encode()
-    voice = character["voice_id"]
-    path = CLIPS / f"{hashlib.sha256(voice.encode() + data).hexdigest()[:24]}.mp3"
+    return data, f"{hashlib.sha256(character['voice_id'].encode() + data).hexdigest()[:24]}.mp3"
+
+
+def clip(character, line):
+    """Return the path of the audio of line in the character's voice, generating it if it isn't cached. Fixed lines go
+    in a folder for the character that prune_clips leaves alone."""
+    data, name = speech_request(character, line)
+    fixed = fixed_lines(character)
+    folder = CLIPS / character["id"] if line in fixed else CLIPS
+    path = folder / name
     if path.exists():
         return path
     request = urllib.request.Request(
-        f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128",
+        f"https://api.elevenlabs.io/v1/text-to-speech/{character['voice_id']}?output_format=mp3_44100_128",
         data=data,
         headers={"xi-api-key": api_key(), "Content-Type": "application/json"},
     )
@@ -274,15 +290,21 @@ def clip(character, line):
             audio = response.read()
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"ElevenLabs {e.code}: {e.read().decode('utf-8', 'replace')[:300]}") from e
-    CLIPS.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=CLIPS, delete=False) as f:
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
         f.write(audio)
     os.replace(f.name, path)
+    if line in fixed:
+        # Delete clips of fixed lines that have since been changed, or made with an earlier voice or effect.
+        current = {speech_request(character, text)[1] for text in fixed}
+        for old in folder.glob("*.mp3"):
+            if old.name not in current:
+                old.unlink(missing_ok=True)
     return path
 
 
-def prune_clips(keep=40):
-    """Delete all but the keep most recently played clips."""
+def prune_clips(keep=10):
+    """Delete all but the keep most recently played clips of one-off lines."""
     for old in sorted(CLIPS.glob("*.mp3"), key=lambda p: p.stat().st_mtime, reverse=True)[keep:]:
         old.unlink(missing_ok=True)
 
@@ -376,8 +398,7 @@ def handle(event):
 
     character = load_character(config["character"])
     if kind == "Notification":
-        lines = character.get("permission_lines")
-        line = random.choice(lines) if isinstance(lines, list) else None
+        line = random.choice(fixed_lines(character)[:-1] or [None])
     else:
         situation = situation_for(event)
         line = situation and write_line(character, situation, session)
@@ -432,7 +453,7 @@ def set_volume(value):
     print(f"voice-buddy volume is {config['volume']}{' (muted)' if config['muted'] else ''}.")
     if not config["muted"]:
         character = load_character(config["character"])
-        play(clip(character, character.get("sample_line") or DEFAULT_SAMPLE), config["volume"])
+        play(clip(character, fixed_lines(character)[-1]), config["volume"])
 
 
 def choose_character(name):
