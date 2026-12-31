@@ -2,6 +2,7 @@
 name: Rocky
 voice_id: mqlDiDxS84MhnMijtd3t
 model: eleven_v4_turbo
+filter_preset_id: low_quality_phone
 calls_claude: Robot
 line_prefix: "[robotic tone] [short pause] [neutral]"
 permission_lines:

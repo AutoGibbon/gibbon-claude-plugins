@@ -4,7 +4,7 @@ A desk buddy watches your Claude Code session and says a short line aloud, in th
 
 | When | Line |
 |---|---|
-| Claude finishes | Haiku writes one from your message and Claude's reply, or stays silent if the reply is trivial |
+| Claude finishes a turn of a minute or more | Haiku writes one from your message and Claude's reply, or stays silent if the reply is trivial |
 | Claude asks a question | Haiku writes one from the question |
 | Claude has waited about six seconds for permission | One of the character's `permission_lines`, picked at random |
 
@@ -19,6 +19,7 @@ running. A new line cuts off the one playing, whichever session it came from.
 ## Commands
 
 - `/voice-buddy:mute` toggles mute for every session; `/voice-buddy:mute on` and `off` set it.
+- `/voice-buddy:volume 50` sets the volume, 0 to 100, and plays a sample. With no number it shows the volume.
 - `/voice-buddy:character rocky` switches character. With no name it lists the characters available.
 
 ## Settings
@@ -28,6 +29,10 @@ The first line spoken creates `~/.claude/voice-buddy/config.json`:
 - `character`: the name of a character, or the full path of a character file.
 - `muted`: `true` or `false`.
 - `volume`: 0 to 100.
+- `min_turn_seconds`: no "finished" line for a turn shorter than this, 60 by default.
+- `cooldown_seconds`: the least time between "finished" lines across all sessions, 180 by default.
+
+Questions and permission prompts are always spoken, whatever these two limits are.
 
 ## Characters
 
@@ -39,6 +44,9 @@ A file there replaces a bundled character of the same name; copy [`rocky.md`](ch
 - `model`: the ElevenLabs model ID, `eleven_v4_turbo` by default. Style tags such as `[excited]` need a v3 or v4 model.
 - `stability`, `similarity_boost`: ElevenLabs voice settings, each 0 to 1.
 - `line_prefix`: voice tags put before every line, such as `[robotic tone] [short pause]`.
+- `filter_preset_id`, `distance`, `environment_id`, `send_level`, `background_noise_id`: ElevenLabs audio effects, such
+  as `filter_preset_id: low_quality_phone`. ElevenLabs lists the IDs at `GET /v1/audio-effects/catalog`. Set effects
+  here even if you picked them on its website, because the plugin sends them with each line.
 - `calls_claude`: what the character calls Claude.
 - `permission_lines`: a list of lines. The plugin saves the audio of recent lines, so repeats cost nothing.
 - The text below the frontmatter describes the personality and speech style.
@@ -48,8 +56,8 @@ and leave out code, secrets and names. These rules override the character.
 
 ## Cost and privacy
 
-Each line is one Haiku call on your Claude Code sign-in, plus up to 300 characters of ElevenLabs credit and the `line_prefix`. ElevenLabs
-receives only the spoken line. The rule against secrets and names is an instruction to Haiku, not a filter.
+Each line is one Haiku call on your Claude Code sign-in, plus up to 300 characters of ElevenLabs credit and the
+`line_prefix`. ElevenLabs receives only the spoken line. The rule against secrets and names is an instruction to Haiku, not a filter.
 
 ## Troubleshooting
 

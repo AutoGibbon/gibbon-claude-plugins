@@ -3,6 +3,7 @@
 Usage:
   voice_buddy.py hook              handle the Claude Code hook event given as JSON on stdin
   voice_buddy.py mute [on|off]     mute, unmute, or toggle when no state is given
+  voice_buddy.py volume [0-100]    set the volume and play a sample, or show the volume when none is given
   voice_buddy.py character [name]  switch character, or list the characters when no name is given
 
 Settings, the user's characters and the cache live in ~/.claude/voice-buddy. Hook failures go to cache/voice-buddy.log
@@ -21,6 +22,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 HOME = Path.home() / ".claude" / "voice-buddy"
@@ -29,12 +31,21 @@ CACHE = HOME / "cache"
 CLIPS = CACHE / "clips"
 LOG = CACHE / "voice-buddy.log"
 RECENT = CACHE / "recent.json"
+LAST_FINISH = CACHE / "last_finish.json"
 PLAYER = CACHE / "player.pid"
 USER_CHARACTERS = HOME / "characters"
 BUNDLED_CHARACTERS = Path(__file__).resolve().parent.parent / "characters"
 
-DEFAULTS = {"character": "rocky", "muted": False, "volume": 80}
+DEFAULTS = {"character": "rocky", "muted": False, "volume": 80, "min_turn_seconds": 60, "cooldown_seconds": 180}
 DEFAULT_MODEL = "eleven_v4_turbo"
+# The character fields sent as ElevenLabs audio_effects, with the type each one takes.
+EFFECTS = {
+    "filter_preset_id": str,
+    "distance": float,
+    "environment_id": str,
+    "send_level": float,
+    "background_noise_id": str,
+}
 MAX_LINE = 300
 RECENT_LINES = 5
 MAX_LOG_BYTES = 200_000
@@ -149,14 +160,15 @@ def load_character(name):
 
 
 def last_prompt(transcript):
-    """Return the user's latest typed message in the transcript file, or "" if none is found."""
+    """Return the user's latest typed message in the transcript file and the time it was sent, in seconds since the
+    epoch. The message is "" if none is found, and the time is None if it isn't known."""
     try:
         with open(transcript, "rb") as f:
             f.seek(0, os.SEEK_END)
             f.seek(max(0, f.tell() - 4_000_000))
             lines = f.read().decode("utf-8", "replace").splitlines()
     except (OSError, TypeError):
-        return ""
+        return "", None
     for line in reversed(lines):
         try:
             entry = json.loads(line)
@@ -169,8 +181,11 @@ def last_prompt(transcript):
             content = "\n".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
         content = re.sub(r"<(system-reminder|task-notification)\b.*?</\1>", "", content or "", flags=re.S).strip()
         if content and not content.startswith("<"):
-            return content
-    return ""
+            try:
+                return content, datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00")).timestamp()
+            except (KeyError, ValueError):
+                return content, None
+    return "", None
 
 
 def shorten(text, limit):
@@ -231,9 +246,13 @@ def clip(character, line):
     """Return the path of the audio of line in the character's voice, after its line_prefix, generating it if it isn't
     cached."""
     settings = {k: float(character[k]) for k in ("stability", "similarity_boost") if character.get(k)}
-    body = {"text": f"{character.get('line_prefix', '')} {line}".strip(), "model_id": character.get("model") or DEFAULT_MODEL}
+    text = f"{character.get('line_prefix', '')} {line}".strip()
+    body = {"text": text, "model_id": character.get("model") or DEFAULT_MODEL}
     if settings:
         body["voice_settings"] = settings
+    effects = {k: convert(character[k]) for k, convert in EFFECTS.items() if character.get(k)}
+    if effects:
+        body["audio_effects"] = effects
     data = json.dumps(body, sort_keys=True).encode()
     voice = character["voice_id"]
     path = CLIPS / f"{hashlib.sha256(voice.encode() + data).hexdigest()[:24]}.mp3"
@@ -297,15 +316,26 @@ def situation_for(event):
             f"{q.get('question', '')} Options: {', '.join(o.get('label', '') for o in q.get('options', []))}"
             for q in asked
         )
-        return f"The assistant has stopped to ask the user this, and waits for an answer:\n<question>\n{text}\n</question>"
+        return f"The assistant is asking the user this, and waits for an answer:\n<question>\n{text}\n</question>"
     reply = (event.get("last_assistant_message") or "").strip()
     if not reply:
         return None
-    prompt = shorten(last_prompt(event.get("transcript_path")), 1000)
+    prompt = shorten(last_prompt(event.get("transcript_path"))[0], 1000)
     return (
         f"The assistant has finished its turn.\n<user_message>\n{prompt}\n</user_message>\n"
         f"<assistant_reply>\n{shorten(reply, 8000)}\n</assistant_reply>"
     )
+
+
+def too_soon(event, config, now):
+    """Return why the end of this turn should pass without a line, or None if it should get one."""
+    sent = last_prompt(event.get("transcript_path"))[1]
+    if sent and now - sent < config["min_turn_seconds"]:
+        return f"turn took {now - sent:.0f}s"
+    since = now - read_json(LAST_FINISH, 0)
+    if since < config["cooldown_seconds"]:
+        return f"last finished line was {since:.0f}s ago"
+    return None
 
 
 def handle(event):
@@ -331,6 +361,11 @@ def handle(event):
     mark = {"kind": kind, "time": started}
     write_text(latest, json.dumps(mark))
 
+    reason = too_soon(event, config, started) if kind == "Stop" else None
+    if reason:
+        log(f"{kind} skipped: {reason}")
+        return
+
     character = load_character(config["character"])
     if kind == "Notification":
         lines = character.get("permission_lines")
@@ -349,6 +384,8 @@ def handle(event):
         return
     play(path, config["volume"])
     log(f"{kind} text {written - started:.1f}s, audio {time.time() - written:.1f}s: {line}")
+    if kind == "Stop":
+        write_text(LAST_FINISH, json.dumps(time.time()))
     if kind != "Notification":
         recent = [*read_json(RECENT, []), {"session": session, "line": line}]
         write_text(RECENT, json.dumps(recent[-RECENT_LINES:], ensure_ascii=False))
@@ -369,6 +406,26 @@ def mute(state):
     if config["muted"]:
         stop_playing()
     print("voice-buddy muted." if config["muted"] else "voice-buddy unmuted.")
+
+
+def set_volume(value):
+    """Set the volume from value, a whole number from 0 to 100, print it and play a permission line as a sample. Print
+    the current volume if value is ""."""
+    config = load_config()
+    if not value:
+        print(f"voice-buddy volume is {config['volume']}.")
+        return
+    number = value.rstrip("%")
+    if not re.fullmatch(r"[0-9]{1,3}", number) or int(number) > 100:
+        print("Use a whole number from 0 to 100.")
+        return
+    config["volume"] = int(number)
+    save_config(config)
+    print(f"voice-buddy volume is {config['volume']}{' (muted)' if config['muted'] else ''}.")
+    character = load_character(config["character"])
+    lines = character.get("permission_lines")
+    if isinstance(lines, list) and not config["muted"]:
+        play(clip(character, lines[0]), config["volume"])
 
 
 def choose_character(name):
@@ -394,9 +451,9 @@ def main():
             handle(json.loads(sys.stdin.buffer.read().decode("utf-8")))
         except Exception as e:
             log(f"error: {type(e).__name__}: {e}")
-    elif command in ("mute", "character"):
+    elif command in ("mute", "volume", "character"):
         try:
-            (mute if command == "mute" else choose_character)(argument.strip())
+            {"mute": mute, "volume": set_volume, "character": choose_character}[command](argument.strip())
         except RuntimeError as e:
             print(f"voice-buddy: {e}")
     else:
