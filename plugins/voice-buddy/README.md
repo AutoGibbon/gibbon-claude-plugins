@@ -4,6 +4,7 @@ A desk buddy watches your Claude Code session and says a short line aloud, in th
 
 | When | Line |
 |---|---|
+| You start a session, or come back to one after five minutes or more | Haiku writes a welcome from your message |
 | Claude finishes a turn of a minute or more | Haiku writes one from your message and Claude's reply, or stays silent if the reply is trivial |
 | Claude asks a question | Haiku writes one from the question |
 | Claude has waited about six seconds for permission | One of the character's `permission_lines`, picked at random |
@@ -30,9 +31,12 @@ The first line spoken creates `~/.claude/voice-buddy/config.json`:
 - `muted`: `true` or `false`.
 - `volume`: 0 to 100.
 - `min_turn_seconds`: no "finished" line for a turn shorter than this, 60 by default.
-- `cooldown_seconds`: the least time between "finished" lines across all sessions, 180 by default.
-- `greeting`: `true` to have the character greet you when the first turn of a session finishes, however short it was.
-  The cooldown still applies. Haiku is told the time of day and roughly how long since the character last spoke.
+- `cooldown_seconds`: the least time between "finished" lines and welcomes across all sessions, 180 by default.
+- `greeting`: `true` to have the character greet you when you send the first message of a session.
+- `return_after_seconds`: the character welcomes you back when you send a message after Claude has been idle for this
+  long, 300 by default. `0` turns it off.
+
+Slash commands don't get a welcome. Haiku is told the time of day and roughly how long you were away.
 
 Questions and permission prompts are always spoken, whatever these limits are.
 
@@ -59,7 +63,7 @@ A file there replaces a bundled character of the same name; copy [`rocky.md`](ch
 - `permission_lines`: a list of lines.
 - The text below the frontmatter describes the personality and speech style. Write `{claude}` where it names Claude, or
   `{Claude}` at the start of a sentence, and the plugin fills in the name picked for the line.
-  Describe here how the character greets you, too.
+  Describe here, too, how the character greets you and welcomes you back.
 
 Lists can be written as `[a, b]`, or with one `- "item"` per line, which items containing commas need. `line_prefix` and
 `tag_bank` can't use the `[a, b]` form, because brackets there mark voice tags.

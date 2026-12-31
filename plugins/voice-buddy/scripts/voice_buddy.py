@@ -1,4 +1,5 @@
-"""Speak a short line in a character's voice when Claude finishes, asks a question or needs permission.
+"""Speak a short line in a character's voice when Claude finishes, asks a question or needs permission, and when the
+user starts a session or comes back to one.
 
 Usage:
   voice_buddy.py hook              handle the Claude Code hook event given as JSON on stdin
@@ -31,7 +32,7 @@ CACHE = HOME / "cache"
 CLIPS = CACHE / "clips"
 LOG = CACHE / "voice-buddy.log"
 RECENT = CACHE / "recent.json"
-LAST_FINISH = CACHE / "last_finish.json"
+LAST_LINE = CACHE / "last_line.json"
 PLAYER = CACHE / "player.pid"
 USER_CHARACTERS = HOME / "characters"
 BUNDLED_CHARACTERS = Path(__file__).resolve().parent.parent / "characters"
@@ -43,6 +44,7 @@ DEFAULTS = {
     "min_turn_seconds": 60,
     "cooldown_seconds": 180,
     "greeting": True,
+    "return_after_seconds": 300,
 }
 DEFAULT_MODEL = "eleven_v4_turbo"
 DEFAULT_SAMPLE = "This is how loud I am now."
@@ -65,7 +67,7 @@ TAGS_OFFERED = 4
 MAX_LOG_BYTES = 200_000
 # Seconds after a spoken question during which a permission prompt in the same session is taken to be that question.
 QUESTION_WINDOW = 20
-# The reason too_soon gives for a turn that only ran one of this plugin's commands.
+# The reason finish_skip gives for a turn that only ran one of this plugin's commands.
 OWN_COMMAND = "voice-buddy command"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -84,15 +86,15 @@ Rules, which override the character:
 - Your recent lines are old news, already heard. Never repeat their facts or wording, though you may joke about one
   from this session. Every fact in the new line comes from what just happened.
 - If the reply is trivial, such as a bare acknowledgement or a settings change, output exactly SILENT.
-{greeting_rule}Output only the spoken line, with no quotes, labels or markdown.
+{welcome_rule}Output only the spoken line, with no quotes, labels or markdown.
 
 The character:
 {persona}"""
 
-GREETING_RULE = """\
-- This line is a greeting, the first time you speak to the user this session. Greet them in the character's own way
-  before anything else, then give the news, if there is any, all within the length limit. Never output SILENT.
-  It is {time_of_day}.{away}
+WELCOME_RULE = """\
+- {occasion} It is {time_of_day}. Welcome them in the character's own way and remark on what they have just asked for.
+  Don't answer it, advise on it, or say anything about results: the assistant has only just started. Never output
+  SILENT.
 """
 
 TAG_RULE = """\
@@ -193,23 +195,38 @@ def load_character(name):
     return fields
 
 
-def last_prompt(transcript):
-    """Return the user's latest message in the transcript file, typed or a slash command given to Claude, and the time
-    it was sent, in seconds since the epoch. The message is "" if none is found, and the time is None if it isn't
-    known."""
+def entries(transcript):
+    """Yield the entries in the last 4 MB of the transcript file, latest first."""
     try:
         with open(transcript, "rb") as f:
             f.seek(0, os.SEEK_END)
             f.seek(max(0, f.tell() - 4_000_000))
             lines = f.read().decode("utf-8", "replace").splitlines()
     except (OSError, TypeError):
-        return "", None
+        return
     for line in reversed(lines):
         try:
             entry = json.loads(line)
         except ValueError:
             continue
-        if not isinstance(entry, dict) or entry.get("type") != "user" or entry.get("isMeta"):
+        if isinstance(entry, dict):
+            yield entry
+
+
+def sent_at(entry):
+    """Return the time of a transcript entry in seconds since the epoch, or None if it has none."""
+    try:
+        return datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00")).timestamp()
+    except (KeyError, ValueError):
+        return None
+
+
+def last_prompt(transcript):
+    """Return the user's latest message in the transcript file, typed or a slash command given to Claude, and the time
+    it was sent, in seconds since the epoch. The message is "" if none is found, and the time is None if it isn't
+    known."""
+    for entry in entries(transcript):
+        if entry.get("type") != "user" or entry.get("isMeta"):
             continue
         content = (entry.get("message") or {}).get("content")
         if isinstance(content, list):
@@ -220,11 +237,20 @@ def last_prompt(transcript):
             parts = [re.search(rf"<{tag}>(.*?)</{tag}>", content, re.S) for tag in ("command-name", "command-args")]
             content = " ".join(p[1].strip() for p in parts if p).strip()
         if content and not content.startswith("<"):
-            try:
-                return content, datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00")).timestamp()
-            except (KeyError, ValueError):
-                return content, None
+            return content, sent_at(entry)
     return "", None
+
+
+def idle_since(transcript):
+    """Return when Claude last wrote in the transcript file, or None if it hasn't or is still waiting for a tool."""
+    for entry in entries(transcript):
+        content = (entry.get("message") or {}).get("content")
+        types = {b.get("type") for b in content if isinstance(b, dict)} if isinstance(content, list) else set()
+        if entry.get("type") == "user" and "tool_result" in types:
+            return sent_at(entry)
+        if entry.get("type") == "assistant":
+            return None if "tool_use" in types else sent_at(entry)
+    return None
 
 
 def shorten(text, limit):
@@ -248,23 +274,32 @@ def fill_name(text, name):
     return text.replace("{claude}", name).replace("{Claude}", name[:1].upper() + name[1:])
 
 
-def greeting_rule(now):
-    """Return the rule that makes a line written at now a greeting, with the time of day and how long it has been since
-    any session last had a line."""
+def duration(seconds):
+    """Return seconds as rough words, such as "about 3 hours"."""
+    for unit, size, limit in (("minute", 60, 3600), ("hour", 3600, 48 * 3600), ("day", 86400, float("inf"))):
+        if seconds < limit:
+            count = max(1, round(seconds / size))
+            return f"about {count} {unit}{'' if count == 1 else 's'}"
+
+
+def welcome_rule(now, idle):
+    """Return the rule that makes a line written at now a welcome: back to the session after idle seconds, or to a new
+    session if idle is None."""
     hour = time.localtime(now).tm_hour
     parts = ((5, "late at night"), (12, "morning"), (17, "afternoon"), (22, "evening"), (24, "late at night"))
-    last = max((r.get("time", 0) for r in read_json(RECENT, [])), default=0)
-    away = ""
-    if last:
-        hours = (now - last) / 3600
-        length = "minutes" if hours < 1 else "hours" if hours < 24 else "a day or more" if hours < 48 else "days"
-        away = f" You last spoke to them {length} ago."
-    return GREETING_RULE.format(time_of_day=next(name for end, name in parts if hour < end), away=away)
+    if idle is None:
+        occasion = "The user has just started a new session, and this is your greeting."
+        last = max((r.get("time", 0) for r in read_json(RECENT, [])), default=0)
+        if last:
+            occasion += f" You last spoke to them {duration(now - last)} ago."
+    else:
+        occasion = f"The user has just come back after leaving you both waiting for {duration(idle)}."
+    return WELCOME_RULE.format(occasion=occasion, time_of_day=next(name for end, name in parts if hour < end))
 
 
-def write_line(character, situation, session, greeting=""):
-    """Return the line Haiku writes for situation in the character's style, or None if it chooses silence. greeting is
-    a rule from greeting_rule, or "" for an ordinary line."""
+def write_line(character, situation, session, welcome=""):
+    """Return the line Haiku writes for situation in the character's style, or None if it chooses silence. welcome is
+    a rule from welcome_rule, or "" for an ordinary line."""
     claude = shutil.which("claude") or os.environ.get("CLAUDE_CODE_EXECPATH")
     if not claude:
         raise RuntimeError("claude is not on PATH")
@@ -283,7 +318,7 @@ def write_line(character, situation, session, greeting=""):
     rules = RULES.format(
         claude=claude_name,
         user_rule=user_rule,
-        greeting_rule=greeting,
+        welcome_rule=welcome,
         tag_rule=TAG_BANK_RULE.format(tags=", ".join(tags)) if tags else TAG_RULE,
         persona=fill_name(character["persona"], claude_name),
     )
@@ -431,6 +466,9 @@ def situation_for(event):
             for q in asked
         )
         return f"The assistant is asking the user this, and waits for an answer:\n<question>\n{text}\n</question>"
+    if event["hook_event_name"] == "UserPromptSubmit":
+        prompt = shorten(event["prompt"], 1000)
+        return f"The user has just sent the assistant this:\n<user_message>\n{prompt}\n</user_message>"
     reply = (event.get("last_assistant_message") or "").strip()
     if not reply:
         return None
@@ -441,18 +479,32 @@ def situation_for(event):
     )
 
 
-def too_soon(event, config, now, greeting):
-    """Return why the end of this turn should pass without a line, or None if it should get one. A greeting is given
-    however short the turn was."""
+def cooling_down(config, now):
+    """Return why a finished line or welcome should wait for the cooldown, or None if it needn't."""
+    since = now - read_json(LAST_LINE, 0)
+    return f"last line was {since:.0f}s ago" if since < config["cooldown_seconds"] else None
+
+
+def finish_skip(event, config, now):
+    """Return why the end of this turn should pass without a line, or None if it should get one."""
     prompt, sent = last_prompt(event.get("transcript_path"))
     if prompt.startswith("/voice-buddy:"):
         return OWN_COMMAND
-    if not greeting and sent and now - sent < config["min_turn_seconds"]:
+    if sent and now - sent < config["min_turn_seconds"]:
         return f"turn took {now - sent:.0f}s"
-    since = now - read_json(LAST_FINISH, 0)
-    if since < config["cooldown_seconds"]:
-        return f"last finished line was {since:.0f}s ago"
-    return None
+    return cooling_down(config, now)
+
+
+def welcome_skip(event, config, now, started):
+    """Return why the user's message should pass without a welcome, or None if it should get one, and how long Claude
+    had been idle, or None if the session is new. started says whether the session has had a message before."""
+    if not started:
+        return (None if config["greeting"] else "greeting is off") or cooling_down(config, now), None
+    since = idle_since(event.get("transcript_path"))
+    idle = now - since if since else 0
+    if not config["return_after_seconds"] or idle < config["return_after_seconds"]:
+        return f"idle for {idle:.0f}s", idle
+    return cooling_down(config, now), idle
 
 
 def handle(event):
@@ -464,22 +516,31 @@ def handle(event):
     # Claude resumes by itself when background tasks end, so the turn isn't finished yet.
     if kind == "Stop" and event.get("background_tasks"):
         return
+    # Slash commands, and messages Claude Code sends itself, such as <task-notification>, aren't the user talking.
+    if kind == "UserPromptSubmit" and (event.get("prompt") or "<").lstrip().startswith(("/", "<")):
+        return
     config = load_config()
     if config["muted"]:
         return
 
-    started = time.time()
+    now = time.time()
     session = re.sub(r"[^\w-]", "", event.get("session_id") or "none")
     latest = CACHE / "sessions" / f"{session}.json"
     before = read_json(latest, {})
-    if kind == "Notification" and before.get("kind") == "PreToolUse" and started - before["time"] < QUESTION_WINDOW:
+    if kind == "Notification" and before.get("kind") == "PreToolUse" and now - before["time"] < QUESTION_WINDOW:
         return
-    finished = before.get("finished", before.get("kind") == "Stop")
-    greeting = kind == "Stop" and not finished and config["greeting"]
-    reason = too_soon(event, config, started, greeting) if kind == "Stop" else None
-    # Record that the session has finished a turn, even one skipped by the cooldown, so only the first can greet.
-    mark = {"kind": kind, "time": started, "finished": finished or (kind == "Stop" and reason != OWN_COMMAND)}
-    write_text(latest, json.dumps(mark))
+    started = before.get("started", bool(before))
+    reason, welcome = None, ""
+    if kind == "Stop":
+        reason = finish_skip(event, config, now)
+    elif kind == "UserPromptSubmit":
+        reason, idle = welcome_skip(event, config, now, started)
+        welcome = "" if reason else welcome_rule(now, idle)
+    # A new token drops any line still being made for this session. A turn that ends without a line keeps the old one,
+    # so that a quick reply doesn't drop the welcome.
+    token = before.get("token") if kind == "Stop" and reason else now
+    started = started or kind == "UserPromptSubmit" or (kind == "Stop" and reason != OWN_COMMAND)
+    write_text(latest, json.dumps({"kind": kind, "time": now, "started": started, "token": token}))
     if reason:
         log(f"{kind} skipped: {reason}")
         return
@@ -489,27 +550,26 @@ def handle(event):
         line = random.choice(fixed_lines(character)[:-1] or [None])
     else:
         situation = situation_for(event)
-        line = situation and write_line(character, situation, session, greeting_rule(started) if greeting else "")
+        line = situation and write_line(character, situation, session, welcome)
     if not line:
         log(f"{kind} silent")
         return
     written = time.time()
     path = clip(character, line)
     # Drop the line if this session has moved on, or the user muted, while it was being made.
-    if read_json(latest, {}) != mark or load_config()["muted"]:
+    if read_json(latest, {}).get("token") != token or load_config()["muted"]:
         log(f"{kind} dropped as out of date: {line}")
         return
     play(path, config["volume"])
-    label = f"{kind} greeting" if greeting else kind
-    log(f"{label} text {written - started:.1f}s, audio {time.time() - written:.1f}s: {line}")
-    if kind == "Stop":
-        write_text(LAST_FINISH, json.dumps(time.time()))
+    log(f"{kind} text {written - now:.1f}s, audio {time.time() - written:.1f}s: {line}")
+    if kind in ("Stop", "UserPromptSubmit"):
+        write_text(LAST_LINE, json.dumps(time.time()))
     if kind != "Notification":
         recent = [*read_json(RECENT, []), {"session": session, "line": line, "time": time.time()}]
         write_text(RECENT, json.dumps(recent[-RECENT_LINES:], ensure_ascii=False))
     prune_clips()
     for old in latest.parent.glob("*.json"):
-        if started - old.stat().st_mtime > 7 * 86400:
+        if now - old.stat().st_mtime > 7 * 86400:
             old.unlink(missing_ok=True)
 
 
