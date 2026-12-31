@@ -306,7 +306,7 @@
         return `
     <div class="task${isClosed(t) ? " closed" : ""}" id="${esc(t.id)}" data-id="${esc(t.id)}">
       <div class="row"><span class="title">${esc(t.id)}</span>${stateOf(t)}</div>
-      <div class="info${open ? "" : " hidden"}">${isClosed(t) ? "" : '<span class="copy" data-copy>copy prompt</span>'}${fields(t, [])}</div>
+      <div class="info${open ? "" : " hidden"}">${isClosed(t) ? "" : '<span class="copy" data-copy>copy name</span>'}${fields(t, [])}</div>
     </div>`;
       }
 
@@ -459,10 +459,9 @@
       document.addEventListener("click", (e) => {
         const copy = e.target.closest("[data-copy]");
         if (copy) {
-          const t = byId[copy.closest(".task").dataset.id] || {};
-          copyText(`Start task \`${t.id}\`: ${t.title}`).then(() => {
+          copyText(copy.closest(".task").dataset.id).then(() => {
             copy.textContent = "copied";
-            setTimeout(() => (copy.textContent = "copy prompt"), 1500);
+            setTimeout(() => (copy.textContent = "copy name"), 1500);
           });
           return;
         }
