@@ -36,7 +36,14 @@ PLAYER = CACHE / "player.pid"
 USER_CHARACTERS = HOME / "characters"
 BUNDLED_CHARACTERS = Path(__file__).resolve().parent.parent / "characters"
 
-DEFAULTS = {"character": "rocky", "muted": False, "volume": 80, "min_turn_seconds": 60, "cooldown_seconds": 180}
+DEFAULTS = {
+    "character": "rocky",
+    "muted": False,
+    "volume": 80,
+    "min_turn_seconds": 60,
+    "cooldown_seconds": 180,
+    "greeting": True,
+}
 DEFAULT_MODEL = "eleven_v4_turbo"
 DEFAULT_SAMPLE = "This is how loud I am now."
 TAG_FIELDS = ("line_prefix", "tag_bank")
@@ -58,6 +65,8 @@ TAGS_OFFERED = 4
 MAX_LOG_BYTES = 200_000
 # Seconds after a spoken question during which a permission prompt in the same session is taken to be that question.
 QUESTION_WINDOW = 20
+# The reason too_soon gives for a turn that only ran one of this plugin's commands.
+OWN_COMMAND = "voice-buddy command"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 RULES = """You write one spoken line for a desk buddy who watches an AI coding assistant work and talks to the user.
@@ -75,10 +84,16 @@ Rules, which override the character:
 - Your recent lines are old news, already heard. Never repeat their facts or wording, though you may joke about one
   from this session. Every fact in the new line comes from what just happened.
 - If the reply is trivial, such as a bare acknowledgement or a settings change, output exactly SILENT.
-Output only the spoken line, with no quotes, labels or markdown.
+{greeting_rule}Output only the spoken line, with no quotes, labels or markdown.
 
 The character:
 {persona}"""
+
+GREETING_RULE = """\
+- This line is a greeting, the first time you speak to the user this session. Greet them in the character's own way
+  before anything else, then give the news, if there is any, all within the length limit. Never output SILENT.
+  It is {time_of_day}.{away}
+"""
 
 TAG_RULE = """\
 - Use voice tags, the bracketed words that steer the voice, only where the character says to. If it doesn't mention
@@ -233,8 +248,23 @@ def fill_name(text, name):
     return text.replace("{claude}", name).replace("{Claude}", name[:1].upper() + name[1:])
 
 
-def write_line(character, situation, session):
-    """Return the line Haiku writes for situation in the character's style, or None if it chooses silence."""
+def greeting_rule(now):
+    """Return the rule that makes a line written at now a greeting, with the time of day and how long it has been since
+    any session last had a line."""
+    hour = time.localtime(now).tm_hour
+    parts = ((5, "late at night"), (12, "morning"), (17, "afternoon"), (22, "evening"), (24, "late at night"))
+    last = max((r.get("time", 0) for r in read_json(RECENT, [])), default=0)
+    away = ""
+    if last:
+        hours = (now - last) / 3600
+        length = "minutes" if hours < 1 else "hours" if hours < 24 else "a day or more" if hours < 48 else "days"
+        away = f" You last spoke to them {length} ago."
+    return GREETING_RULE.format(time_of_day=next(name for end, name in parts if hour < end), away=away)
+
+
+def write_line(character, situation, session, greeting=""):
+    """Return the line Haiku writes for situation in the character's style, or None if it chooses silence. greeting is
+    a rule from greeting_rule, or "" for an ordinary line."""
     claude = shutil.which("claude") or os.environ.get("CLAUDE_CODE_EXECPATH")
     if not claude:
         raise RuntimeError("claude is not on PATH")
@@ -253,6 +283,7 @@ def write_line(character, situation, session):
     rules = RULES.format(
         claude=claude_name,
         user_rule=user_rule,
+        greeting_rule=greeting,
         tag_rule=TAG_BANK_RULE.format(tags=", ".join(tags)) if tags else TAG_RULE,
         persona=fill_name(character["persona"], claude_name),
     )
@@ -410,12 +441,13 @@ def situation_for(event):
     )
 
 
-def too_soon(event, config, now):
-    """Return why the end of this turn should pass without a line, or None if it should get one."""
+def too_soon(event, config, now, greeting):
+    """Return why the end of this turn should pass without a line, or None if it should get one. A greeting is given
+    however short the turn was."""
     prompt, sent = last_prompt(event.get("transcript_path"))
     if prompt.startswith("/voice-buddy:"):
-        return "voice-buddy command"
-    if sent and now - sent < config["min_turn_seconds"]:
+        return OWN_COMMAND
+    if not greeting and sent and now - sent < config["min_turn_seconds"]:
         return f"turn took {now - sent:.0f}s"
     since = now - read_json(LAST_FINISH, 0)
     if since < config["cooldown_seconds"]:
@@ -439,14 +471,15 @@ def handle(event):
     started = time.time()
     session = re.sub(r"[^\w-]", "", event.get("session_id") or "none")
     latest = CACHE / "sessions" / f"{session}.json"
-    if kind == "Notification":
-        before = read_json(latest, {})
-        if before.get("kind") == "PreToolUse" and started - before["time"] < QUESTION_WINDOW:
-            return
-    mark = {"kind": kind, "time": started}
+    before = read_json(latest, {})
+    if kind == "Notification" and before.get("kind") == "PreToolUse" and started - before["time"] < QUESTION_WINDOW:
+        return
+    finished = before.get("finished", before.get("kind") == "Stop")
+    greeting = kind == "Stop" and not finished and config["greeting"]
+    reason = too_soon(event, config, started, greeting) if kind == "Stop" else None
+    # Record that the session has finished a turn, even one skipped by the cooldown, so only the first can greet.
+    mark = {"kind": kind, "time": started, "finished": finished or (kind == "Stop" and reason != OWN_COMMAND)}
     write_text(latest, json.dumps(mark))
-
-    reason = too_soon(event, config, started) if kind == "Stop" else None
     if reason:
         log(f"{kind} skipped: {reason}")
         return
@@ -456,7 +489,7 @@ def handle(event):
         line = random.choice(fixed_lines(character)[:-1] or [None])
     else:
         situation = situation_for(event)
-        line = situation and write_line(character, situation, session)
+        line = situation and write_line(character, situation, session, greeting_rule(started) if greeting else "")
     if not line:
         log(f"{kind} silent")
         return
@@ -467,11 +500,12 @@ def handle(event):
         log(f"{kind} dropped as out of date: {line}")
         return
     play(path, config["volume"])
-    log(f"{kind} text {written - started:.1f}s, audio {time.time() - written:.1f}s: {line}")
+    label = f"{kind} greeting" if greeting else kind
+    log(f"{label} text {written - started:.1f}s, audio {time.time() - written:.1f}s: {line}")
     if kind == "Stop":
         write_text(LAST_FINISH, json.dumps(time.time()))
     if kind != "Notification":
-        recent = [*read_json(RECENT, []), {"session": session, "line": line}]
+        recent = [*read_json(RECENT, []), {"session": session, "line": line, "time": time.time()}]
         write_text(RECENT, json.dumps(recent[-RECENT_LINES:], ensure_ascii=False))
     prune_clips()
     for old in latest.parent.glob("*.json"):

@@ -31,8 +31,10 @@ The first line spoken creates `~/.claude/voice-buddy/config.json`:
 - `volume`: 0 to 100.
 - `min_turn_seconds`: no "finished" line for a turn shorter than this, 60 by default.
 - `cooldown_seconds`: the least time between "finished" lines across all sessions, 180 by default.
+- `greeting`: `true` to have the character greet you when the first turn of a session finishes, however short it was.
+  The cooldown still applies. Haiku is told the time of day and roughly how long since the character last spoke.
 
-Questions and permission prompts are always spoken, whatever these two limits are.
+Questions and permission prompts are always spoken, whatever these limits are.
 
 ## Characters
 
@@ -57,6 +59,7 @@ A file there replaces a bundled character of the same name; copy [`rocky.md`](ch
 - `permission_lines`: a list of lines.
 - The text below the frontmatter describes the personality and speech style. Write `{claude}` where it names Claude, or
   `{Claude}` at the start of a sentence, and the plugin fills in the name picked for the line.
+  Describe here how the character greets you, too.
 
 Lists can be written as `[a, b]`, or with one `- "item"` per line, which items containing commas need. `line_prefix` and
 `tag_bank` can't use the `[a, b]` form, because brackets there mark voice tags.
