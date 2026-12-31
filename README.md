@@ -9,6 +9,8 @@ Claude Code plugins, one folder each under `plugins/`:
   credits and cache warmth, a hold before sending to a cold chat, and `/keepwarm` to keep the cache warm while idle.
 - `turn-diffs` - under Claude's reply, the files the turn changed (file tools, subagents, and shell commands anywhere in
   the working directory's git repo), each expandable to its diff.
+- [`voice-buddy`](plugins/voice-buddy/README.md) - a desk buddy who says a short line aloud through ElevenLabs when
+  Claude finishes, asks a question or needs permission.
 
 ## Install
 
@@ -18,6 +20,7 @@ claude plugin install gibbon@gibbon
 claude plugin install bg-tasks@gibbon
 claude plugin install usage-meter@gibbon
 claude plugin install turn-diffs@gibbon
+claude plugin install voice-buddy@gibbon
 ```
 
 ## Update

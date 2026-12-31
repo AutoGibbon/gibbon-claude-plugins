@@ -1,0 +1,56 @@
+# voice-buddy
+
+A desk buddy watches your Claude Code session and says a short line aloud, in the CLI and in VS Code:
+
+| When | Line |
+|---|---|
+| Claude finishes | Haiku writes one from your message and Claude's reply, or stays silent if the reply is trivial |
+| Claude asks a question | Haiku writes one from the question |
+| Claude has waited about six seconds for permission | One of the character's `permission_lines`, picked at random |
+
+The plugin stays silent for subagents, for headless `claude -p` runs, and when Claude stops with background tasks still
+running. A new line cuts off the one playing, whichever session it came from.
+
+## Requirements
+
+- Python 3.10 or later, and `ffplay` (part of FFmpeg), both on `PATH`.
+- `ELEVENLABS_API_KEY` in your environment. The key needs only Text to Speech access.
+
+## Commands
+
+- `/voice-buddy:mute` toggles mute for every session; `/voice-buddy:mute on` and `off` set it.
+- `/voice-buddy:character rocky` switches character. With no name it lists the characters available.
+
+## Settings
+
+The first line spoken creates `~/.claude/voice-buddy/config.json`:
+
+- `character`: the name of a character, or the full path of a character file.
+- `muted`: `true` or `false`.
+- `volume`: 0 to 100.
+
+## Characters
+
+A character is a Markdown file. Put yours in `~/.claude/voice-buddy/characters/`, where plugin updates leave it alone.
+A file there replaces a bundled character of the same name; copy [`rocky.md`](characters/rocky.md) as a starting point.
+
+- `voice_id` (required): the ElevenLabs voice ID.
+- `name`: shown when you switch to the character.
+- `model`: the ElevenLabs model ID, `eleven_v4_turbo` by default. Style tags such as `[excited]` need a v3 or v4 model.
+- `stability`, `similarity_boost`: ElevenLabs voice settings, each 0 to 1.
+- `line_prefix`: voice tags put before every line, such as `[robotic tone] [short pause]`.
+- `calls_claude`: what the character calls Claude.
+- `permission_lines`: a list of lines. The plugin saves the audio of recent lines, so repeats cost nothing.
+- The text below the frontmatter describes the personality and speech style.
+
+The plugin itself sets the length limit, puts what you need to do first, and tells Haiku to report failures accurately
+and leave out code, secrets and names. These rules override the character.
+
+## Cost and privacy
+
+Each line is one Haiku call on your Claude Code sign-in, plus up to 300 characters of ElevenLabs credit and the `line_prefix`. ElevenLabs
+receives only the spoken line. The rule against secrets and names is an instruction to Haiku, not a filter.
+
+## Troubleshooting
+
+`~/.claude/voice-buddy/cache/voice-buddy.log` records each line, its timing, and any error.
