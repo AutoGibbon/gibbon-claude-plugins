@@ -1,6 +1,6 @@
 ---
 name: Rocky
-voice_id: mqlDiDxS84MhnMijtd3t
+voice_id: BjCmiOq9A2piF1gMic0L
 model: eleven_v4_turbo
 filter_preset_id: low_quality_phone
 calls_claude: Robot
