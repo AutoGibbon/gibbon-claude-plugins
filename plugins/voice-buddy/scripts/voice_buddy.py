@@ -49,6 +49,8 @@ EFFECTS = {
 }
 MAX_LINE = 300
 RECENT_LINES = 5
+# How many tags from a character's tag_bank are offered to Haiku for each line.
+TAGS_OFFERED = 4
 MAX_LOG_BYTES = 200_000
 # Seconds after a spoken question during which a permission prompt in the same session is taken to be that question.
 QUESTION_WINDOW = 20
@@ -64,8 +66,7 @@ Rules, which override the character:
 - Be accurate. If something failed, was skipped, is untested or is unfinished, say so. Never invent a result.
 - Give the gist. No code, file paths, URLs, commands, lists or long numbers.
 - Never say passwords, keys, email addresses, or names of people, clients or companies.
-- Use voice tags, the bracketed words that steer the voice, only where the character says to. If it doesn't mention
-  them, use at most one, such as [excited], [sighs] or [whispers], placed before the words it colours.
+{tag_rule}
 - Your recent lines are old news, already heard. Never repeat their facts or wording, though you may joke about one
   from this session. Every fact in the new line comes from what just happened.
 - If the reply is trivial, such as a bare acknowledgement or a settings change, output exactly SILENT.
@@ -73,6 +74,14 @@ Output only the spoken line, with no quotes, labels or markdown.
 
 The character:
 {persona}"""
+
+TAG_RULE = """\
+- Use voice tags, the bracketed words that steer the voice, only where the character says to. If it doesn't mention
+  them, use at most one, such as [excited], [sighs] or [whispers], placed before the words it colours."""
+
+TAG_BANK_RULE = """\
+- Voice tags are bracketed words that steer the voice. The only ones available for this line are {tags}, even if the
+  character mentions others. Place each before the words it colours, and leave out any that don't suit the news."""
 
 
 def log(message):
@@ -201,6 +210,17 @@ def shorten(text, limit):
     return text if len(text) <= limit else f"{text[: limit // 2]}\n[...]\n{text[-limit // 2 :]}"
 
 
+def as_list(value):
+    """Return a character field as a list, whether it holds a list, one value or nothing."""
+    return value if isinstance(value, list) else [value] if value else []
+
+
+def draw_tags(character):
+    """Return up to TAGS_OFFERED tags picked at random from the character's tag_bank, or [] if it has none."""
+    bank = re.findall(r"\[[^\[\]]+\]", " ".join(as_list(character.get("tag_bank"))))
+    return random.sample(bank, min(TAGS_OFFERED, len(bank)))
+
+
 def write_line(character, situation, session):
     """Return the line Haiku writes for situation in the character's style, or None if it chooses silence."""
     claude = shutil.which("claude") or os.environ.get("CLAUDE_CODE_EXECPATH")
@@ -211,7 +231,12 @@ def write_line(character, situation, session):
         for r in read_json(RECENT, [])
     ]
     prompt = f"{situation}\n\n<recent_lines>\n{chr(10).join(recent) or 'none'}\n</recent_lines>\n\nWrite the line."
-    rules = RULES.format(claude=character.get("calls_claude") or "Claude", persona=character["persona"])
+    tags = draw_tags(character)
+    rules = RULES.format(
+        claude=character.get("calls_claude") or "Claude",
+        tag_rule=TAG_BANK_RULE.format(tags=", ".join(tags)) if tags else TAG_RULE,
+        persona=character["persona"],
+    )
     result = subprocess.run(
         [
             claude, "-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
@@ -223,7 +248,10 @@ def write_line(character, situation, session):
     )  # fmt: skip
     if result.returncode:
         raise RuntimeError(f"claude -p failed: {(result.stderr or result.stdout).strip()[:300]}")
-    line = unquote(re.sub(r"\s+", " ", re.sub(r"[`*_#]", "", result.stdout)))
+    text = re.sub(r"[`*_#]", "", result.stdout)
+    if tags:
+        text = re.sub(r"\[[^\[\]]*\]", lambda m: m[0] if m[0] in tags else "", text)
+    line = unquote(re.sub(r"\s+", " ", text))
     if not line or line.strip(".").upper() == "SILENT":
         return None
     if len(line) > MAX_LINE:
@@ -252,15 +280,23 @@ def api_key():
 
 def fixed_lines(character):
     """Return the lines written in the character's file, which are spoken as they are: permission lines and sample."""
-    lines = character.get("permission_lines")
-    return [*(lines if isinstance(lines, list) else []), character.get("sample_line") or DEFAULT_SAMPLE]
+    return [*as_list(character.get("permission_lines")), character.get("sample_line") or DEFAULT_SAMPLE]
+
+
+def prefix_for(character, line):
+    """Return the character's line_prefix, or one of them if it is a list: always the same one for a fixed line, so
+    its clip can be reused, and a random one for any other line."""
+    prefixes = as_list(character.get("line_prefix")) or [""]
+    if line in fixed_lines(character):
+        return prefixes[int(hashlib.sha256(line.encode()).hexdigest(), 16) % len(prefixes)]
+    return random.choice(prefixes)
 
 
 def speech_request(character, line):
     """Return the ElevenLabs request body for line in the character's voice, after its line_prefix, and the file name
     its audio is cached under."""
     settings = {k: float(character[k]) for k in ("stability", "similarity_boost") if character.get(k)}
-    text = f"{character.get('line_prefix', '')} {line}".strip()
+    text = f"{prefix_for(character, line)} {line}".strip()
     body = {"text": text, "model_id": character.get("model") or DEFAULT_MODEL}
     if settings:
         body["voice_settings"] = settings

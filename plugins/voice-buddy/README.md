@@ -43,7 +43,10 @@ A file there replaces a bundled character of the same name; copy [`rocky.md`](ch
 - `name`: shown when you switch to the character.
 - `model`: the ElevenLabs model ID, `eleven_v4_turbo` by default. Style tags such as `[excited]` need a v3 or v4 model.
 - `stability`, `similarity_boost`: ElevenLabs voice settings, each 0 to 1.
-- `line_prefix`: voice tags put before every line, such as `[robotic tone] [short pause]`.
+- `line_prefix`: voice tags put before every line, such as `[robotic tone] [short pause]`. Give a list to have the
+  plugin pick one at random for each line. `sample_line` and each permission line always get the same one.
+- `tag_bank`: voice tags such as `[sighs], [breathy], [teasing]`. For each line the plugin draws four at random, Haiku
+  places the ones that suit the news, and the plugin removes any others.
 - `filter_preset_id`, `distance`, `environment_id`, `send_level`, `background_noise_id`: ElevenLabs audio effects, such
   as `filter_preset_id: low_quality_phone`. ElevenLabs lists the IDs at `GET /v1/audio-effects/catalog`. Set effects
   here even if you picked them on its website, because the plugin sends them with each line.

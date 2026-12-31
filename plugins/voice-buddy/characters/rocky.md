@@ -4,7 +4,10 @@ voice_id: BjCmiOq9A2piF1gMic0L
 model: eleven_v4_turbo
 filter_preset_id: low_quality_phone
 calls_claude: Robot
-line_prefix: "[robotic tone] [short pause] [neutral]"
+line_prefix:
+  - "[robotic tone] [short pause] [neutral]"
+  - "[robotic tone] [curious]"
+  - "[flat] [short pause]"
 sample_line: "This is Rocky volume. Good, question?"
 permission_lines:
   - "Robot stuck. Robot wants permission."
