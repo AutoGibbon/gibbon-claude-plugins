@@ -1,14 +1,17 @@
 ---
 name: Rocky
-voice_id: BjCmiOq9A2piF1gMic0L
-model: eleven_v4_turbo
+voice_id: OWZckci8yeQZ8MEElF5r
+model: eleven_v3
+stability: 1.0
 filter_preset_id: low_quality_phone
+distance: 0.6
 calls_claude: [Robot, Robot, Helper, Metal friend, Thinking machine]
 calls_user: [Human, Friend, Boss human]
-line_prefix:
-  - "[robotic tone] [short pause] [neutral]"
-  - "[robotic tone] [curious]"
-  - "[flat] [short pause]"
+line_prefix: "[dry][robot][uneven tones]"
+inflect_chance: 0.6
+exclaim_tags:
+  - "[shout]"
+  - "[happy]"
 max_words: 16
 question_word: question
 rare_words: [good]

@@ -53,7 +53,7 @@ DEFAULTS = {
 }
 DEFAULT_MODEL = "eleven_v4_turbo"
 DEFAULT_SAMPLE = "This is how loud I am now."
-TAG_FIELDS = ("line_prefix", "tag_bank")
+TAG_FIELDS = ("line_prefix", "tag_bank", "exclaim_tags")
 # The character fields sent as ElevenLabs audio_effects, with the type each one takes.
 EFFECTS = {
     "filter_preset_id": str,
@@ -64,6 +64,16 @@ EFFECTS = {
 }
 # The share of lines allowed to use any one of the character's rare_words.
 RARE_WORD_CHANCE = 0.25
+# How often a stressed word is picked from those that end a clause, and not from the whole line.
+CLAUSE_END_CHANCE = 0.8
+# The share of inflected lines with a "No" or "but" after a full stop or comma that get a longer pause before it.
+PAUSE_CHANCE = 0.5
+# The share of inflected lines with an exclamation that get one of the character's exclaim_tags before it.
+EXCLAIM_CHANCE = 0.5
+# Endings that are never the stressed part of a longer word.
+WEAK_ENDINGS = re.compile(r"(?:e[dlnr]|ings?|[^aeiouy]l|[^aeiouy]y)$", re.I)
+# Words that sound wrong when stressed.
+WEAK_WORDS = set("a an the it its is are was be am to of in on at for and or me you him her them we he she they".split())
 # How far a line may run past max_characters before it is cut, so a small overrun is still spoken whole.
 OVERRUN = 50
 # The share of lines that use one of the character's calls_user names, unless its user_name_chance says otherwise.
@@ -557,6 +567,69 @@ def write_line(character, summary, model, limit, occasion, label):
         return finish(ask_claude("haiku", rules, prompt)), "haiku"
 
 
+def stress(word):
+    """Return word in capitals, or only from its last sounded vowel on if it has several and doesn't end in one of the
+    WEAK_ENDINGS: "agAIN", but "LEAKS" and "WRITTEN"."""
+    sounded = re.sub(r"(?<![aeiouy])e$|(?<![aeiouytd])ed$", "", word, flags=re.I)
+    if WEAK_ENDINGS.search(sounded):
+        return word.upper()
+    vowels = [m.start() for m in re.finditer(r"(?!^y)[aeiouy]+", sounded, re.I)]
+    start = vowels[-1] if len(vowels) > 1 else 0
+    return word[:start] + word[start:].upper()
+
+
+def stress_words(line, skip):
+    """Return line with one or two words stressed, usually ones that end a clause. Words in skip, WEAK_WORDS, voice tags
+    and words already in capitals are left alone."""
+    words = [
+        m
+        for m in re.finditer(r"\[[^\[\]]*\]|[A-Za-z]+(?:['’][A-Za-z]+)?", line)
+        if m[0][0] != "[" and len(m[0]) > 1 and not m[0].isupper() and m[0].lower() not in WEAK_WORDS | skip
+    ]
+    ends = [m for m in words if re.match(r"[.,!?…]|$", line[m.end() :])]
+    chosen = {}
+    for _ in range(random.choice((1, 2))):
+        pool = ends if ends and random.random() < CLAUSE_END_CHANCE else words
+        if pool:
+            word = random.choice(pool)
+            chosen[word.start()] = word
+    for start in sorted(chosen, reverse=True):
+        line = line[:start] + stress(chosen[start][0]) + line[chosen[start].end() :]
+    return line
+
+
+def inflect(character, line):
+    """Return line respelled to steer how ElevenLabs says it, with the same words. Repeated words are joined, and the
+    share of lines set by the character's inflect_chance also get stressed words, pauses and a voice tag from
+    exclaim_tags. Without inflect_chance, return line as it is."""
+    chance = float(character.get("inflect_chance") or 0)
+    if not chance:
+        return line
+    line = re.sub(
+        r"\b([A-Za-z]{2,})\b(?:[.!,]?\s+\1\b)+",
+        lambda m: "".join(re.findall(r"[A-Za-z]+", m[0])),
+        line,
+        flags=re.I,
+    )
+    if random.random() >= chance:
+        return line
+
+    question = character.get("question_word") or ""
+    names = as_list(character.get("calls_user")) + as_list(character.get("calls_claude"))
+    line = stress_words(line, {word.lower() for name in [*names, question] for word in name.split()})
+    if random.random() < PAUSE_CHANCE:
+        line = re.sub(r"[.,]\s+(?=No[.,!]|but\b)", "... ", line, flags=re.I)
+    if question:
+        odd = re.sub(r"[aeiouy]+(?=[^aeiouy]*$)", lambda m: m[0].upper(), question)
+        ending = random.choice((f", {question}?", f" {question}?", f", {odd}?"))
+        line = line.replace(f", {question}?", ending)
+    tags = as_list(character.get("exclaim_tags"))
+    exclaimed = re.search(r"[^\s.!?…\]][^.!?…\]]*!", line)
+    if tags and exclaimed and random.random() < EXCLAIM_CHANCE:
+        line = f"{line[: exclaimed.start()]}{random.choice(tags)}{line[exclaimed.start() :]}"
+    return line
+
+
 def api_key(*names):
     """Return the first of the environment variables names that is set in this process, else in the Windows user
     environment, which apps started before the key was set don't have."""
@@ -769,6 +842,7 @@ def handle(event):
         model = character.get("writer_model") or config["writer_model"]
         occasion, label = occasion_for(kind, now, idle)
         line, writer = write_line(character, summary, model, int(config["max_characters"]), occasion, label)
+        line = inflect(character, line)
     if not line:
         log(f"{kind} silent")
         return

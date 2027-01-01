@@ -13,16 +13,14 @@ tried and failed, and the "Next round" list.
 
 ## Next
 
-Add a post-processing layer that works on the generated line before it goes to the ElevenLabs API. Nothing is designed
-or built. The user hasn't said what it should do to the line, so settle that with them first.
+The user is trying the post-processing layer (0.16.0) in real sessions. Adjust it to what they report. The log,
+`~/.claude/voice-buddy/cache/voice-buddy.log`, holds each line as it was sent to ElevenLabs, without the prefix.
 
-Where it fits, in [`voice_buddy.py`](../plugins/voice-buddy/scripts/voice_buddy.py):
-
-- `write_line` cleans the model's reply in `finish`: `tidy` strips markdown and extra voice tags and cuts long lines, then
-  `end_questions` adds the character's `question_word`.
-- `speech_request` puts a random `line_prefix` before the line and builds the ElevenLabs request body. `clip` sends it.
-  Both also handle `sample_line` and `permission_lines`, whose audio is cached under a hash of that body.
-- `score.py` scores what `write_line` returns, with voice tags removed. A layer placed after `write_line` isn't scored.
+- `inflect` in [`voice_buddy.py`](../plugins/voice-buddy/scripts/voice_buddy.py) respells a line after `write_line` and
+  before `clip`, to steer how ElevenLabs says it. `score.py` scores the line before this step.
+- Its rules come from 15 lines the user worked by ear in
+  [`delivery-lines.txt`](../evals/voice-buddy/delivery-lines.txt), with their notes on what worked and failed.
+- Rocky has a new voice on `eleven_v3`, with settings the user chose.
 
 After that: item 1 of "Next round", lines about requests that claim a cause or result the user never mentioned.
 

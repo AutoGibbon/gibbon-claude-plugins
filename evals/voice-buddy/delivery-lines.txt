@@ -1,0 +1,81 @@
+[dry][robot][uneven tones] Level up sound. [shout]Exciting! [bossy]I want to hear it.
+
+
+
+
+Human, your settings leak again. I hate leaks.
+[dry][robot][uneven tones] Human, your settings leak agAIN. I haate LEAKS.
+failed: [rise] before leaks. capitalisation works better. capitalisation mid word grants odd intonation. padded vowels introduce mild generated effect.
+
+
+
+You want cheap hosting. Good. No. Wait. Cheap leaks. Watch it.
+[dry][robot][uneven tones] You want cheap hosting. Good... No. WaIT. ChEAP leaks. Watch it.
+same capitalisation on specific sub word parts to emphasise only the desired parts.
+
+
+
+You want undo. Why, question? I want to know what broke.
+[dry][robot][uneven tones]You want unDO. Why, questIOn? I wanT to know what broke.
+questIOn enforces a specific emphasis. wanT discourages run into "to"
+
+
+
+Crash fixed! Tests pass! You sit eight hours now. Stand.
+[dry][robot][uneven tones]Crash fixed! Tests pass! You sit eight hours now. Stand.
+didn't need anything except the prefix
+
+
+
+Backup failed. Some data may be lost. Bad. Sit up. We check now.
+[dry][robot][uneven tones]Backup failed. Some data may be lost. Bad. Sit up. We check now.
+[dry][robot][uneven tones]BackUP failed., Some data may be lost. Bad. SiT up. We chECK now.
+both worked, produced slightly different results
+
+
+
+Password was in log. Removed, but not enough. Change it. Now.
+[dry][robot][uneven tones]Password was in log. Removed... but not enough. Change it noow.
+[dry][robot][uneven tones]Password was in log. Remooved... but not enOUGH. Change it NOW.
+
+
+
+Plan written. Nothing built. Boss human, what you wait for, question?
+[dry][robot][uneven tones]Plan written. Nothing built. Boss human, what you wait for, question?
+[dry][robot][uneven tones]Plan WRITTEN. Nothing built. Boss human, what you wait for question?
+dropping comma works for question to compress emphasis and deliberately sound slightly unnatural
+
+
+
+Three layouts wait. Choose one. I want the small one.
+[dry][robot][uneven tones]Three layouts wait. Choose one. Rocky want the small one.
+
+
+Boss human, pictures are waste. Say yes.
+[dry][robot][uneven tones]Boss human, pictures are waste. Say yes.
+
+
+
+Two tests fail. Fix them, then sleep.
+[dry][robot][uneven tones][fast]Twotestsfailfixthemthensleeep.
+example of a change that produces some odd pace that still works
+
+
+Fixed! Fixed! Fixed! Tests pass. You keep mouth shut, I watch.
+[dry][robot][uneven tones][happy]FixedFixedFixed! Tests PASS. You keep mouth SHUT, I WATCH.
+[dry][robot][uneven tones][shout]Fixfixfixed! Tests PASS. [happy]You keep MOUTH shut, I WATCH.
+
+
+
+Fix made worse. Undone. Wait. You sit.
+[dry][robot][uneven tones]Fix made worse. Undone. Wait. You sit.
+
+
+
+Human, your split is not saved. I am ready. You choose.
+[dry][robot][uneven tones]Human your split is not saved. I am ready. you choose.
+
+
+
+Request lines better. Not committed yet. Friend, say commit or no, question?
+[dry][robot][uneven tones]Request lines better. Not committed yet. Friend, say commit or no, question?

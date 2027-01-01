@@ -76,6 +76,13 @@ moods, copy its file once for each and list the copies in `character`.
   here even if you picked them on its website, because the plugin sends them with each line.
 - `tags_per_line`: how many voice tags to use in a line, as a range such as `3-6` or a maximum such as `2`. `0` means
   none. The plugin removes any over the maximum. `line_prefix`, `sample_line` and permission lines don't count.
+- `inflect_chance`: the share of lines, from 0 to 1, that the plugin respells to steer how ElevenLabs says them, with the
+  same words. It puts one or two words in capitals, in whole (`LEAKS`) or from the last vowel sound (`agAIN`), lengthens
+  some pauses before "No" and "but", and varies how `question_word` is said. It also joins repeated words
+  (`FixedFixedFixed!`) in every line. Without this field, lines are sent as written. `sample_line` and permission lines
+  never change.
+- `exclaim_tags`: voice tags such as `[shout]`. The plugin puts one before the first exclamation in half of the lines it
+  respells that have one.
 - `max_words`: the most words to ask for in a line. Without it, the writer is told `max_characters`.
 - `question_word`: a word the plugin puts before every question mark, such as `question` for Rocky's "You ready,
   question?".
@@ -94,8 +101,8 @@ moods, copy its file once for each and list the copies in `character`.
   Describe how the character greets you in a bullet starting `- Greeting:`, and how it welcomes you back in one starting
   `- Return:`. The plugin sends each bullet only for a line of that kind, so other lines don't borrow from it.
 
-Lists can be written as `[a, b]`, or with one `- "item"` per line, which items containing commas need. `line_prefix` and
-`tag_bank` can't use the `[a, b]` form, because brackets there mark voice tags.
+Lists can be written as `[a, b]`, or with one `- "item"` per line, which items containing commas need. `line_prefix`,
+`tag_bank` and `exclaim_tags` can't use the `[a, b]` form, because brackets there mark voice tags.
 
 The plugin requests the audio of `sample_line` and each permission line once, the first time it's needed, and keeps it
 in `~/.claude/voice-buddy/cache/clips/<character>/`. Changing the line, voice, model, effects or `line_prefix` makes a

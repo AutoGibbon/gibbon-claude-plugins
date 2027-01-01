@@ -1,6 +1,6 @@
 {
   "name": "voice-buddy",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "license": "MIT",
   "description": "A desk buddy who watches the session and says a short line aloud through ElevenLabs when Claude finishes, asks a question or needs permission, with a configurable character"
 }
