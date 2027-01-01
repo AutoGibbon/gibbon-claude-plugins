@@ -50,7 +50,8 @@ The plugin creates `~/.claude/voice-buddy/config.json` when it first runs, and a
   slash, such as `openai/gpt-6-luna`, goes to OpenRouter. If that model fails or refuses, Haiku writes the line.
   Models that can't turn thinking off are slow, and may use up their tokens before writing anything.
 
-Slash commands don't get a welcome. The character is told the time of day and roughly how long you were away.
+Slash commands don't get a welcome. When you come back within the hour, the character hears how long
+you were away about one time in four, and otherwise remarks on your message. After an hour or more it always hears.
 
 Questions and permission prompts are always spoken, whatever these limits are.
 
@@ -84,7 +85,8 @@ a character several moods, copy its file once for each and list the copies in `c
 - `permission_lines`: a list of lines.
 - The text below the frontmatter describes the personality and speech style. Write `{claude}` where it names Claude, or
   `{Claude}` at the start of a sentence, and the plugin fills in the name picked for the line.
-  Describe here, too, how the character greets you and welcomes you back.
+  Describe how the character greets you in a bullet starting `- Greeting:`, and how it welcomes you back in one starting
+  `- Return:`. The plugin sends each bullet only for a line of that kind, so other lines don't borrow from it.
 
 Lists can be written as `[a, b]`, or with one `- "item"` per line, which items containing commas need. `line_prefix` and
 `tag_bank` can't use the `[a, b]` form, because brackets there mark voice tags.
