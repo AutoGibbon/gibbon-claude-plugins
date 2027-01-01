@@ -123,8 +123,7 @@ The character:
 {persona}"""
 
 WELCOME_RULE = """\
-- {occasion} It is {time_of_day}. Welcome them in your own way. What they asked for is yours to remark on or brush
-  past, but nothing has been done about it yet, so don't answer it or speak of results.
+- {occasion} It is {time_of_day}. Welcome them in your own way. What they asked for is yours to remark on or ignore.
 """
 
 TAG_RULE = """\
