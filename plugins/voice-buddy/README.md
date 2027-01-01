@@ -79,6 +79,9 @@ moods, copy its file once for each and list the copies in `character`.
 - `max_words`: the most words to ask for in a line. Without it, the writer is told `max_characters`.
 - `question_word`: a word the plugin puts before every question mark, such as `question` for Rocky's "You ready,
   question?".
+- `rare_words`: words the character overuses, such as `[good]`. The plugin rules each one out of three lines in four,
+  picked at random. Avoid phrases that share a word the character needs: ruling out "want to see" also cost Rocky "you
+  want".
 - `calls_claude`: what the character calls Claude. Give a list, such as `[Robot, Robot, Helper]`, to have the plugin
   pick one at random for each line; a name listed twice comes up more often.
 - `calls_user`: a name or list of names for you. The plugin has the character use one in about two lines out of five.

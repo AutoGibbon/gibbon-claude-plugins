@@ -60,6 +60,9 @@ stay on DeepSeek.
 - Give requests their own rules, `REQUEST_OCCASION`. Called "the news", a request came out as finished: "New version
   published." The line that fixed it says that what the user asks for is still to come, a wish or a plan. On 24 requests
   not used to choose it, passes rose from 54% to 76%, over three runs each.
+- Rule an overused word out of most lines, picked at random, with `rare_words`. On requests not used to choose it, "good"
+  fell from 60% of lines to 17%, and passes held (73% and 71%). The score fell from 5.6 to 5.4, mainly because the judge
+  counts a bare "Good." as a feeling. On work news the score rose from 5.6 to 5.8. Four to six runs each.
 - Ask Haiku for the main thing the reply says, and only that. The old `NEWS_RULES` told it to always mention missing
   tests and what the user is needed for, so it invented both. On 48 real turn endings not used to write the new rules,
   false summaries fell from 12 to 3, and those with the main point rose from 36 to 45.
@@ -71,6 +74,10 @@ stay on DeepSeek.
 - **Dropping the framing:** told only to be Rocky and react, the model reports the news with no reaction and scores 3.7.
 - **Saying that Claude hasn't started yet:** Rocky recites it.
 - **Telling him not to report a request back, or naming it `<request>` in the prompt:** no better, and worse combined.
+- **Ruling out "want to see" as well:** he also stopped saying "You want", and passes on requests fell from 76% to 66%.
+- **Rewriting his temperament so praise is rare, or asking for a reaction to the one thing:** "good" stayed in about half
+  of the lines, and the second cut passes to 54%.
+- **Swapping the sample "Want to see inside":** "want to see" or "show me" fell from 25% to 15%, with no better score.
 - **A bank of 22 samples, whole or seven at random:** no better than eight.
 - **Writing three lines and picking one in code, with moods and sampled lengths:** lowered all four drafts it was
   added to.
@@ -78,16 +85,14 @@ stay on DeepSeek.
 
 ## Next round
 
-Not checked yet: how the new lines sound aloud. Every test so far ran with the sound off. The scripts that checked
-Haiku's summaries against real session transcripts weren't kept.
+The scripts that checked Haiku's summaries against real session transcripts weren't kept.
 
-1. **Next action: "Good" is in 73% of lines about requests**, up from 41% before `REQUEST_OCCASION`, and "I want to
-   see" or "hear" in 23%. End-of-turn lines have it in about 17%. First suspect: the temperament text in `rocky.md`
-   gives him much to approve of and little else to feel about a plan. Compare four runs of each version.
+1. **Next action: about a quarter of lines about requests fail**, mostly by claiming a cause or result: "You fixed what
+   was ugly." Compare four runs of each version, then confirm on requests not used for tuning.
 2. **`his` is 38 to 52%, `feeling` about 47%.** Many lines are correct and plain, above all questions to the user and
    dull news.
-3. **About a quarter of lines about requests still fail**, mostly by claiming a cause or result: "You fixed what
-   was ugly."
+3. **"I want to see" or "show me" is in about 25% of lines about requests.** The judge marks one line at a time, so it
+   can't see a habit. Count words across a run as well.
 4. **Haiku's summaries** still say something false in about 1 of 16, and a few leave out a failure or unfinished work.
    `score.py` starts from clean summaries, so it doesn't see this. `REQUEST_RULES` is fine: none of 48
    real messages came out as already done, and 47 kept the main point.

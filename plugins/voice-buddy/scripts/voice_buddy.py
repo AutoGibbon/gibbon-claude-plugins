@@ -62,6 +62,8 @@ EFFECTS = {
     "send_level": float,
     "background_noise_id": str,
 }
+# The share of lines allowed to use any one of the character's rare_words.
+RARE_WORD_CHANCE = 0.25
 # How far a line may run past max_characters before it is cut, so a small overrun is still spoken whole.
 OVERRUN = 50
 # The share of lines that use one of the character's calls_user names, unless its user_name_chance says otherwise.
@@ -116,7 +118,7 @@ You don't do it, and you don't take the requests. {occasion}
 - If a choice is waiting for the user, ask them, and keep any preference to yourself.
 - Speak of {claude} in the third person, if at all.
 - Speak to the user as "you". {user_rule}
-- {size_rule}
+- {size_rule}{rare_rule}
 {tag_rule}
 Output only the words you speak, with no quotes, labels or markdown."""
 
@@ -504,6 +506,13 @@ def end_questions(line, word):
     return re.sub(rf"(?<!\b{re.escape(word)})\?", f", {word}?", line)
 
 
+def rare_word_rule(words):
+    """Return the rule banning each of words from a line, except those let through with RARE_WORD_CHANCE, or "" if none
+    are left to ban."""
+    banned = [f'"{word}"' for word in words if random.random() >= RARE_WORD_CHANCE]
+    return f"\n- Don't say {' or '.join(banned)} this time. Show what you feel another way." if banned else ""
+
+
 def write_line(character, summary, model, limit, occasion, label):
     """Return the line that performs summary in the character's style, and the model that wrote it: model, or Haiku if
     model fails. The line should stay under limit characters. occasion and label come from occasion_for."""
@@ -526,6 +535,7 @@ def write_line(character, summary, model, limit, occasion, label):
         user_rule=user_rule,
         occasion=fill_name(occasion, claude_name),
         size_rule=size_rule,
+        rare_rule=rare_word_rule(as_list(character.get("rare_words"))),
         tag_rule=tag_rule + tag_count_rule(fewest, most) if most != 0 else tag_count_rule(fewest, most).strip(),
         persona=persona,
     )

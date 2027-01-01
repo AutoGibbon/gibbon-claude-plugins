@@ -11,6 +11,7 @@ line_prefix:
   - "[flat] [short pause]"
 max_words: 16
 question_word: question
+rare_words: [good]
 tags_per_line: 0
 sample_line: "This is Rocky volume. Good, question?"
 permission_lines:
