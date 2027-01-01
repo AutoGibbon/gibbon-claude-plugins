@@ -10,7 +10,8 @@ A desk buddy watches your Claude Code session and says a short line aloud, in th
 | Claude has waited about six seconds for permission | One of the character's `permission_lines`, picked at random |
 
 Apart from permission lines, each line is written in two steps. Haiku gives the gist in a dozen words or so,
-without steps or details, then the model set by `writer_model` performs it as the character.
+without steps or details, then the model set by `writer_model` performs it as the character. When Claude finishes a
+turn, a second Haiku call sums up your last message, so the character also knows what you asked for.
 
 The plugin stays silent for subagents, for headless `claude -p` runs, and when Claude stops with background tasks still
 running. A new line cuts off the one playing, whichever session it came from.
@@ -89,6 +90,9 @@ moods, copy its file once for each and list the copies in `character`.
 - `rare_words`: words the character overuses, such as `[good]`. The plugin rules each one out of three lines in four,
   picked at random. Avoid phrases that share a word the character needs: ruling out "want to see" also cost Rocky "you
   want".
+- `recent_lines`: how many of the character's own last lines to show the writer, at the end of its system prompt. Without
+  it, or with `0`, the writer sees none. Each character has its own list, kept in
+  `~/.claude/voice-buddy/cache/recent/<character>.json`. `sample_line` and permission lines aren't added to it.
 - `calls_claude`: what the character calls Claude. Give a list, such as `[Robot, Robot, Helper]`, to have the plugin
   pick one at random for each line; a name listed twice comes up more often.
 - `calls_user`: a name or list of names for you. The plugin has the character use one in about two lines out of five.
@@ -118,13 +122,13 @@ To score a character's lines, see [`evals/voice-buddy`](../../evals/voice-buddy/
 
 ## Cost and privacy
 
-Each line is two Haiku calls on your Claude Code sign-in, or one Haiku call and one OpenRouter call, plus about 300
-characters at most of ElevenLabs credit and the `line_prefix`.
+Each line is two Haiku calls on your Claude Code sign-in, or one Haiku call and one OpenRouter call, with one more Haiku
+call when Claude finishes a turn, plus about 300 characters at most of ElevenLabs credit and the `line_prefix`.
 
 - Haiku sees your message and Claude's reply.
-- An OpenRouter model sees Haiku's summary and the character file's text. Requests ask OpenRouter to use only hosts
-  that don't collect data. The plugin keeps a plain-text copy of each request on your machine, in
-  `~/.claude/voice-buddy/cache/openrouter-requests.log`.
+- An OpenRouter model sees Haiku's summaries, the character file's text and the character's `recent_lines`. Requests ask
+  OpenRouter to use only hosts that don't collect data. The plugin keeps a plain-text copy of each request on your
+  machine, in `~/.claude/voice-buddy/cache/openrouter-requests.log`.
 - ElevenLabs sees the spoken line.
 
 Haiku is told to leave secrets and names out of the summary. That is an instruction, not a filter, and a name can slip

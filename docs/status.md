@@ -23,6 +23,13 @@ The user is trying the post-processing layer (0.16.0) in real sessions. Adjust i
   [`delivery-lines.txt`](../evals/voice-buddy/delivery-lines.txt), with their notes on what worked and failed.
 - Rocky has a new voice on `eleven_v3`, with settings the user chose.
 
+Rocky also sees his own last five lines at the end of his system prompt, set by `recent_lines` in his file. The user
+asked that the prompt say nothing about how to use them. If he starts copying them in real sessions, look up current
+guidance on earlier output in system prompts, as the user suggested.
+
+At the end of a turn he also gets a summary of the user's last message, from a second Haiku call that runs beside the
+first (`request_behind`). The user wants to see how his lines change with that context.
+
 After that: item 1 of "Next round", lines about requests that claim a cause or result the user never mentioned.
 
 ## Decided by the user

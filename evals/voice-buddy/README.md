@@ -66,11 +66,18 @@ stay on DeepSeek.
 - Ask Haiku for the main thing the reply says, and only that. The old `NEWS_RULES` told it to always mention missing
   tests and what the user is needed for, so it invented both. On 48 real turn endings not used to write the new rules,
   false summaries fell from 12 to 3, and those with the main point rose from 36 to 45.
+- Tell the writer what the user last said, in `<request>` beside `<summary>`, when Claude finishes a turn. Over 48 real
+  turn endings, two lines each, the share that told the news rose from 62% to 82%, and the share that linked it to what
+  the user wanted from 48% to 76%. False claims were 15% before and 12% after. Opus preferred the new line 61 times and
+  the old one 25. `score.py` has no requests in its news, so it doesn't test this.
 
 ## What doesn't
 
 - **Sample lines or jokes about work:** the model repeats them. "Has no hands" reached a third of lines.
-- **Showing the model its recent lines:** it copies them. The user had this removed.
+- **Showing the model its recent lines with a rule not to reuse them:** it copied them, and the user had it removed. The
+  user brought the lines back as `recent_lines`, per character and with no rule. Over 120 lines each with five lines
+  shown and with none, 17% and 16% shared three words in a row with one of the five lines before, and 3% and 0% repeated
+  a whole sentence. `score.py` starts with no recent lines, so it doesn't test them.
 - **Dropping the framing:** told only to be Rocky and react, the model reports the news with no reaction and scores 3.7.
 - **Saying that Claude hasn't started yet:** Rocky recites it.
 - **Telling him not to report a request back, or naming it `<request>` in the prompt:** no better, and worse combined.
