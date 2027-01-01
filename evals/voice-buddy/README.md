@@ -87,7 +87,7 @@ stay on DeepSeek.
 
 The scripts that checked Haiku's summaries against real session transcripts weren't kept.
 
-1. **Next action: about a quarter of lines about requests fail**, mostly by claiming a cause or result: "You fixed what
+1. **About a quarter of lines about requests fail**, mostly by claiming a cause or result: "You fixed what
    was ugly." Compare four runs of each version, then confirm on requests not used for tuning.
 2. **`his` is 38 to 52%, `feeling` about 47%.** Many lines are correct and plain, above all questions to the user and
    dull news.
