@@ -28,12 +28,15 @@ running. A new line cuts off the one playing, whichever session it came from.
 - `/voice-buddy:model openai/gpt-6-luna` sets the model that writes the lines, after checking that OpenRouter has it.
   `/voice-buddy:model haiku` goes back to Haiku. With no ID it shows the current model.
 - `/voice-buddy:character rocky` switches character. With no name it lists the characters available.
+  `/voice-buddy:character rocky, rocky, rocky-joke` has the plugin pick one of them at random for each line.
 
 ## Settings
 
 The plugin creates `~/.claude/voice-buddy/config.json` when it first runs, and adds new settings to it after an update:
 
-- `character`: the name of a character, or the full path of a character file.
+- `character`: the name of a character, or the full path of a character file. Give a list, such as
+  `["rocky", "rocky", "rocky-joke"]`, to have the plugin pick one at random for each line; a name listed twice comes up
+  more often.
 - `muted`: `true` or `false`.
 - `volume`: 0 to 100.
 - `min_turn_seconds`: no "finished" line for a turn shorter than this, 60 by default.
@@ -55,6 +58,9 @@ Questions and permission prompts are always spoken, whatever these limits are.
 
 A character is a Markdown file. Put yours in `~/.claude/voice-buddy/characters/`, where plugin updates leave it alone.
 A file there replaces a bundled character of the same name; copy [`rocky.md`](characters/rocky.md) as a starting point.
+
+Two characters are bundled: `rocky`, and [`rocky-joke`](characters/rocky-joke.md), who makes every line a joke. To give
+a character several moods, copy its file once for each and list the copies in `character`.
 
 - `voice_id` (required): the ElevenLabs voice ID.
 - `name`: shown when you switch to the character.
@@ -107,4 +113,4 @@ through.
 
 ## Troubleshooting
 
-`~/.claude/voice-buddy/cache/voice-buddy.log` records each line, its timing, and any error.
+`~/.claude/voice-buddy/cache/voice-buddy.log` records each line, its character and timing, and any error.

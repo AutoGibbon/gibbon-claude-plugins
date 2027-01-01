@@ -6,7 +6,8 @@ Usage:
   voice_buddy.py mute [on|off]     mute, unmute, or toggle when no state is given
   voice_buddy.py volume [0-100]    set the volume and play a sample, or show the volume when none is given
   voice_buddy.py model [id]        set the model that writes the lines, or show it when no ID is given
-  voice_buddy.py character [name]  switch character, or list the characters when no name is given
+  voice_buddy.py character [name]  switch character, or list the characters when no name is given. Names separated by
+                                   commas have one picked at random for each line
 
 Settings, the user's characters and the cache live in ~/.claude/voice-buddy. Hook failures go to cache/voice-buddy.log
 and never to the session.
@@ -226,6 +227,17 @@ def load_character(name):
     return fields
 
 
+def chosen_characters(config):
+    """Return the names in the character setting, which holds one name or a list, with repeats kept."""
+    return as_list(config["character"]) or [DEFAULTS["character"]]
+
+
+def pick_character(config):
+    """Return one of the characters in the character setting, loaded, at random: a name listed twice is twice as
+    likely."""
+    return load_character(random.choice(chosen_characters(config)))
+
+
 def entries(transcript):
     """Yield the entries in the last 4 MB of the transcript file, latest first."""
     try:
@@ -290,7 +302,7 @@ def shorten(text, limit):
 
 
 def as_list(value):
-    """Return a character field as a list, whether it holds a list, one value or nothing."""
+    """Return a setting or character field as a list, whether it holds a list, one value or nothing."""
     return value if isinstance(value, list) else [value] if value else []
 
 
@@ -708,7 +720,7 @@ def handle(event):
         log(f"{kind} skipped: {reason}")
         return
 
-    character = load_character(config["character"])
+    character = pick_character(config)
     line = summary = None
     summarised, writer = now, "file"
     if kind == "Notification":
@@ -730,7 +742,7 @@ def handle(event):
         return
     play(path, config["volume"])
     times = f"summary {summarised - now:.1f}s, text {written - summarised:.1f}s, audio {time.time() - written:.1f}s"
-    log(f"{kind} {times}, by {writer}: {line}")
+    log(f"{kind} {times}, {character['id']} by {writer}: {line}")
     if kind in ("Stop", "UserPromptSubmit"):
         write_text(LAST_LINE, json.dumps(time.time()))
     if kind != "Notification":
@@ -756,8 +768,8 @@ def mute(state):
 
 
 def set_volume(value):
-    """Set the volume from value, a whole number from 0 to 100, print it and play the character's sample_line. Print the
-    current volume if value is ""."""
+    """Set the volume from value, a whole number from 0 to 100, print it and play the sample_line of a character from
+    pick_character. Print the current volume if value is ""."""
     config = load_config()
     if not value:
         print(f"voice-buddy volume is {config['volume']}.")
@@ -770,7 +782,7 @@ def set_volume(value):
     save_config(config)
     print(f"voice-buddy volume is {config['volume']}{' (muted)' if config['muted'] else ''}.")
     if not config["muted"]:
-        character = load_character(config["character"])
+        character = pick_character(config)
         play(clip(character, fixed_lines(character)[-1]), config["volume"])
 
 
@@ -788,24 +800,30 @@ def choose_model(model):
         config["writer_model"] = model
         save_config(config)
     print(f"voice-buddy lines are written by {config['writer_model']}.")
-    own = load_character(config["character"]).get("writer_model")
-    if own:
-        print(f"{config['character']} uses {own} instead, set by writer_model in its file.")
+    for name in dict.fromkeys(chosen_characters(config)):
+        own = load_character(name).get("writer_model")
+        if own:
+            print(f"{name} uses {own} instead, set by writer_model in its file.")
 
 
-def choose_character(name):
-    """Switch to the character called name and print the result, or print the characters available if name is ""."""
+def choose_character(value):
+    """Switch to the characters named in value, separated by commas, and print the result. Change nothing if any is
+    unknown. Print the characters available if value is "" or has an unknown name."""
     config = load_config()
-    if name and character_path(name):
-        found = load_character(name)
-        config["character"] = name
+    chosen = [unquote(name) for name in value.split(",") if name.strip()]
+    unknown = [name for name in dict.fromkeys(chosen) if not character_path(name)]
+    if chosen and not unknown:
+        titles = [load_character(name).get("name") or name for name in chosen]
+        config["character"] = chosen[0] if len(chosen) == 1 else chosen
         save_config(config)
-        print(f"voice-buddy is now {found.get('name') or name}.")
+        picked = ", picked at random for each line" if len(chosen) > 1 else ""
+        print(f"voice-buddy is now {', '.join(titles)}{picked}.")
         return
-    if name:
-        print(f"No character called {name}.")
+    if unknown:
+        print(f"No character called {', '.join(unknown)}.")
     names = {p.stem for folder in (USER_CHARACTERS, BUNDLED_CHARACTERS) for p in folder.glob("*.md")}
-    print(f"Current: {config['character']}. Available: {', '.join(sorted(names))}. Add your own in {USER_CHARACTERS}.")
+    current = ", ".join(chosen_characters(config))
+    print(f"Current: {current}. Available: {', '.join(sorted(names))}. Add your own in {USER_CHARACTERS}.")
 
 
 def main():
