@@ -60,8 +60,9 @@ Questions and permission prompts are always spoken, whatever these limits are.
 A character is a Markdown file. Put yours in `~/.claude/voice-buddy/characters/`, where plugin updates leave it alone.
 A file there replaces a bundled character of the same name; copy [`rocky.md`](characters/rocky.md) as a starting point.
 
-Two characters are bundled: `rocky`, and [`rocky-joke`](characters/rocky-joke.md), who makes every line a joke. To give
-a character several moods, copy its file once for each and list the copies in `character`.
+Three characters are bundled: `rocky`; [`rocky-joke`](characters/rocky-joke.md), who makes every line a joke; and
+[`co-driver`](characters/co-driver.md), who panics as Claude ignores every pace note. To give a character several
+moods, copy its file once for each and list the copies in `character`.
 
 - `voice_id` (required): the ElevenLabs voice ID.
 - `name`: shown when you switch to the character.
