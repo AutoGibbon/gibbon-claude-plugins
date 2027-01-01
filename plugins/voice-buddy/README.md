@@ -123,7 +123,8 @@ characters at most of ElevenLabs credit and the `line_prefix`.
 
 - Haiku sees your message and Claude's reply.
 - An OpenRouter model sees Haiku's summary and the character file's text. Requests ask OpenRouter to use only hosts
-  that don't collect data.
+  that don't collect data. The plugin keeps a plain-text copy of each request on your machine, in
+  `~/.claude/voice-buddy/cache/openrouter-requests.log`.
 - ElevenLabs sees the spoken line.
 
 Haiku is told to leave secrets and names out of the summary. That is an instruction, not a filter, and a name can slip
@@ -132,3 +133,6 @@ through.
 ## Troubleshooting
 
 `~/.claude/voice-buddy/cache/voice-buddy.log` records each line, its character and timing, and any error.
+
+`openrouter-requests.log` in the same folder records the full body of every request to OpenRouter, without the API key.
+It starts again once it passes 1 MB.

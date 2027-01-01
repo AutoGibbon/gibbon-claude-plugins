@@ -15,6 +15,7 @@ tried and failed, and the "Next round" list.
 
 The user is trying the post-processing layer (0.16.0) in real sessions. Adjust it to what they report. The log,
 `~/.claude/voice-buddy/cache/voice-buddy.log`, holds each line as it was sent to ElevenLabs, without the prefix.
+`openrouter-requests.log` beside it holds the full body of each request to the writer model (0.17.0).
 
 - `inflect` in [`voice_buddy.py`](../plugins/voice-buddy/scripts/voice_buddy.py) respells a line after `write_line` and
   before `clip`, to steer how ElevenLabs says it. `score.py` scores the line before this step.

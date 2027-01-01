@@ -93,6 +93,7 @@ REFUSAL = re.compile(
     re.I,
 )
 MAX_LOG_BYTES = 200_000
+MAX_REQUEST_LOG_BYTES = 1_000_000
 # Seconds after a spoken question during which a permission prompt in the same session is taken to be that question.
 QUESTION_WINDOW = 20
 # The reason finish_skip gives for a turn that only ran one of this plugin's commands.
@@ -154,12 +155,23 @@ TAG_BANK_RULE = """\
   lean towards {suggested} this time."""
 
 
-def log(message):
-    """Append message to the log with the time, starting the log again once it passes MAX_LOG_BYTES."""
-    CACHE.mkdir(parents=True, exist_ok=True)
-    mode = "w" if LOG.exists() and LOG.stat().st_size > MAX_LOG_BYTES else "a"
-    with LOG.open(mode, encoding="utf-8") as f:
+def append_log(path, message, max_bytes):
+    """Append message to the log at path with the time, starting the log again once it passes max_bytes."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    mode = "w" if path.exists() and path.stat().st_size > max_bytes else "a"
+    with path.open(mode, encoding="utf-8") as f:
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {message}\n")
+
+
+def log(message):
+    """Append message to the plugin's log."""
+    append_log(LOG, message, MAX_LOG_BYTES)
+
+
+def log_request(body):
+    """Append the body of an OpenRouter request to openrouter-requests.log in CACHE, as indented JSON."""
+    text = json.dumps(body, indent=2, ensure_ascii=False)
+    append_log(CACHE / "openrouter-requests.log", text, MAX_REQUEST_LOG_BYTES)
 
 
 def read_json(path, default):
@@ -429,6 +441,7 @@ def ask_openrouter(model, system, prompt):
     key = api_key("OPENROUTER_API_KEY", "OPEN_ROUTER_API_KEY")
     while True:
         body["reasoning"] = {"effort": efforts[model]} if efforts[model] else {}
+        log_request(body)
         request = urllib.request.Request(
             f"{OPENROUTER}/chat/completions",
             data=json.dumps(body).encode(),
