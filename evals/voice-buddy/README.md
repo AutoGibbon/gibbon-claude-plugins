@@ -39,6 +39,9 @@ Writer `deepseek/deepseek-v4.1-flash-1214`. Rows marked * were scored on other n
 - Describe a person, then give about eight things he said away from work. The samples are worth about one point.
 - Tell the writer to react to the news. The old instruction, which asked about failures, missing tests and whether the
   user is needed, made lines recite those even when the news had none.
+- Ask Haiku for the main thing the reply says, and only that. The old `NEWS_RULES` told it to always mention missing
+  tests and what the user is needed for, so it invented both. On 48 real turn endings not used to write the new rules,
+  false summaries fell from 12 to 3, and those with the main point rose from 36 to 45.
 
 ## What doesn't
 
@@ -56,6 +59,6 @@ Writer `deepseek/deepseek-v4.1-flash-1214`. Rows marked * were scored on other n
 2. **`his` is 33 to 38%, `feeling` about 47%.** Many lines are correct and plain, above all questions to the user and
    dull news.
 3. **Habits forming:** "Good.", "I want to see", "Now you rest".
-4. **Haiku's summaries** sometimes invent a need or a missing test. `score.py` starts from clean summaries, so it
-   doesn't see this.
+4. **Haiku's summaries** still say something false in about 1 of 16, and a few leave out a failure or unfinished work.
+   `score.py` starts from clean summaries, so it doesn't see this. `REQUEST_RULES` hasn't been measured.
 5. `permission_lines` in `rocky.md` are still in the old style and drop "is" and "are".
