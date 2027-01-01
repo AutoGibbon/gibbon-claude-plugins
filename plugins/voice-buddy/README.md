@@ -5,7 +5,7 @@ A desk buddy watches your Claude Code session and says a short line aloud, in th
 | When | Line |
 |---|---|
 | You start a session, or come back to one after five minutes or more | A welcome that remarks on your message |
-| Claude finishes a turn of a minute or more | How it went and whether you're needed, or nothing if the reply is trivial |
+| Claude finishes a turn of a minute or more | The main thing Claude's reply says, or nothing if it is trivial |
 | Claude asks a question | That Claude needs an answer, and what about |
 | Claude has waited about six seconds for permission | One of the character's `permission_lines`, picked at random |
 
@@ -101,9 +101,10 @@ new clip.
 Write the character as a person: history, temperament, how they treat you, how they came to talk as they do. Add about
 eight things they said away from work, because the model copies the voice from them. Lines about work get repeated.
 
-The plugin adds its own rules: the line says what the news is, including anything failed, unfinished or lost; it adds no
-facts; and it leaves your choices to you. To score a character's lines, see
-[`evals/voice-buddy`](../../evals/voice-buddy/README.md).
+The plugin tells every character its role, so leave that out of the file: it keeps you company while Claude works,
+doesn't do the work, and says the news and then what matters to it. The plugin also adds these rules: the line says
+what the news is, including anything failed, unfinished or lost; it adds no facts; and it leaves your choices to you.
+To score a character's lines, see [`evals/voice-buddy`](../../evals/voice-buddy/README.md).
 
 ## Cost and privacy
 
