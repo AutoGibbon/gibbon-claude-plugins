@@ -30,6 +30,20 @@ running. A new line cuts off the one playing, whichever session it came from.
 - `/voice-buddy:character rocky` switches character. With no name it lists the characters available.
   `/voice-buddy:character rocky, rocky, rocky-joke` has the plugin pick one of them at random for each line.
 
+- `/voice-buddy:talk rocky` opens a terminal window where you chat with the character. With no name it picks one from
+  your `character` setting.
+
+## Talking to a character
+
+Type in the chat window, and the character answers in text and aloud. Nothing you say there reaches your Claude Code
+session, and the character can't see what Claude is working on.
+
+- The character remembers the last ten exchanges, until you close the window or press Ctrl+C.
+- While muted, replies are text only.
+- Each reply starts the cooldown, so "finished" lines and welcomes hold off while you chat. Questions and permission
+  prompts are still spoken, and cut off a reply that is playing.
+- On macOS and Linux the command prints what to run in a terminal instead of opening a window.
+
 ## Settings
 
 The plugin creates `~/.claude/voice-buddy/config.json` when it first runs, and adds new settings to it after an update:
@@ -98,8 +112,7 @@ new clip.
 
 The character decides style, mood, order and emphasis, and how much of the line is about the work at all. The plugin's own
 rules come first on a few points: facts about the work come only from the gist, a failure or missing test is mentioned,
-decisions are left to you, the line stays under `max_characters`, Claude is called by the name picked for the line, and
-recent lines aren't repeated.
+decisions are left to you, the line stays under `max_characters`, and Claude is called by the name picked for the line.
 
 ## Cost and privacy
 
@@ -107,9 +120,11 @@ Each line is two Haiku calls on your Claude Code sign-in, or one Haiku call and 
 characters at most of ElevenLabs credit and the `line_prefix`.
 
 - Haiku sees your message and Claude's reply.
-- An OpenRouter model sees Haiku's summary, the character file's text and the last few spoken lines. Requests ask
-  OpenRouter to use only hosts that don't collect data.
+- An OpenRouter model sees Haiku's summary and the character file's text. Requests ask OpenRouter to use only hosts
+  that don't collect data.
 - ElevenLabs sees the spoken line.
+- In a chat, the model set by `writer_model` sees your messages as you typed them, without Haiku's summary in between. If
+  that model fails, Haiku sees them too. The plugin doesn't save the chat, but it keeps the audio of the last ten lines.
 
 Haiku is told to leave secrets and names out of the summary. That is an instruction, not a filter, and a name can slip
 through.

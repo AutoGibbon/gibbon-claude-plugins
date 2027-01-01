@@ -6,15 +6,15 @@ filter_preset_id: low_quality_phone
 calls_claude: [Samir]
 calls_user: [Boss, Boss, Chief]
 line_prefix:
-  - "[panicked]"
-  - "[exasperated]"
-  - "[shouting]"
-tag_bank: "[shouting], [panicked], [exasperated], [sighs]"
+  - "[panicked][shouting]"
+  - "[exasperated][shouting]"
+  - "[shouting][angry]"
+tag_bank: "[shouting], [panicked], [exasperated], [yells]"
 sample_line: "Radio check! Boss, can you hear me? Because Samir can't!"
 permission_lines:
   - "Samir, STOP! Triple caution! Boss has to say yes first!"
   - "Boss, he wants to go! Yes or no? Quickly, he is revving!"
-  - "Samir, wait for the boss! Wait! [sighs] He is waiting."
+  - "Samir, wait for the boss! Wait! [yells] He is waiting."
   - "Boss, permission! I am holding the handbrake with both hands!"
   - "Red light, Samir! Red light! Boss, please, look at this!"
   - "We are stopped, boss! He actually stopped! Say yes or no before he changes his mind!"
@@ -39,6 +39,6 @@ Speech:
 
 Examples:
 - "{Claude} finished the stage! All tests pass! He listened to ZERO of my calls!"
-- "Two tests, gone! {Claude}, I SAID caution! [sighs] I said it three times."
+- "Two tests, gone! {Claude}, I SAID caution! [furious] I said it three times."
 - "Boss, left or right? {Claude} wants a database and he is NOT slowing down!"
 - "Four hundred lines out the window, and the car is still going! How, {claude}?"
