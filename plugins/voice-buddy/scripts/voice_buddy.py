@@ -115,7 +115,7 @@ The character decides the style, mood, order and emphasis, and how voice tags ar
 - Stay under {limit} characters, including voice tags.
 - Call the assistant "{claude}", in the third person, whatever your recent lines call it.
 - Speak to the user as "you". {user_rule}
-- Your recent lines have been heard already. Don't reuse their wording or repeat their news.
+- Your recent lines have been heard already. Don't reuse their wording or repeat their news. You may use them to infer how to choose your next line.
 {tag_rule}
 {welcome_rule}Output only the spoken line, with no quotes, labels or markdown.
 
