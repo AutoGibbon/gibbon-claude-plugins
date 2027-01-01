@@ -36,6 +36,7 @@ CACHE = HOME / "cache"
 CLIPS = CACHE / "clips"
 LOG = CACHE / "voice-buddy.log"
 LAST_LINE = CACHE / "last_line.json"
+CLAIM = CACHE / "line.claim"
 EFFORTS = CACHE / "model_efforts.json"
 PLAYER = CACHE / "player.pid"
 USER_CHARACTERS = HOME / "characters"
@@ -95,6 +96,8 @@ REFUSAL = re.compile(
 )
 MAX_LOG_BYTES = 200_000
 MAX_REQUEST_LOG_BYTES = 1_000_000
+# Seconds after which a claim is taken to be left by a hook that was killed. Matches the timeout in hooks.json.
+CLAIM_SECONDS = 60
 # Seconds after a spoken question during which a permission prompt in the same session is taken to be that question.
 QUESTION_WINDOW = 20
 # The reason finish_skip gives for a turn that only ran one of this plugin's commands.
@@ -795,7 +798,8 @@ def stop_playing():
 
 
 def play(path, volume):
-    """Start playing the audio file at path and return without waiting, cutting off any line already playing."""
+    """Start playing the audio file at path, cutting off any audio already playing, and return its process without
+    waiting for it."""
     ffplay = shutil.which("ffplay")
     if not ffplay:
         raise RuntimeError("ffplay is not on PATH")
@@ -805,6 +809,7 @@ def play(path, volume):
     null = subprocess.DEVNULL
     player = subprocess.Popen(command, stdin=null, stdout=null, stderr=null, creationflags=NO_WINDOW)
     write_text(PLAYER, str(player.pid))
+    return player
 
 
 def situation_for(event):
@@ -830,6 +835,22 @@ def cooling_down(config, now):
     """Return why a finished line or welcome should wait for the cooldown, or None if it needn't."""
     since = now - read_json(LAST_LINE, 0)
     return f"last line was {since:.0f}s ago" if since < config["cooldown_seconds"] else None
+
+
+def claim_line():
+    """Claim the right to make and play a line, and return whether it was free. Only one session can hold the claim at a
+    time."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    try:
+        if time.time() - CLAIM.stat().st_mtime > CLAIM_SECONDS:
+            CLAIM.unlink()
+    except OSError:
+        pass
+    try:
+        CLAIM.open("x").close()
+    except OSError:
+        return False
+    return True
 
 
 def finish_skip(event, config, now):
@@ -882,11 +903,30 @@ def handle(event):
         reason = finish_skip(event, config, now)
     elif kind == "UserPromptSubmit":
         reason, idle = welcome_skip(event, config, now, started)
-    # A new token drops any line still being made for this session. A turn that ends without a line keeps the old one,
-    # so that a quick reply doesn't drop the welcome.
-    token = before.get("token") if kind == "Stop" and reason else now
+    claimed = not reason and claim_line()
+    if not claimed:
+        reason = reason or "another line is being made or played"
+    elif kind in ("Stop", "UserPromptSubmit"):
+        # Check the cooldown again, because another session may have spoken just before the claim.
+        reason = cooling_down(config, time.time())
+    try:
+        speak(event, config, now, idle, reason, started, before, latest)
+    finally:
+        if claimed:
+            CLAIM.unlink(missing_ok=True)
+
+
+def speak(event, config, now, idle, reason, started, before, latest):
+    """Record the hook event in the session's file at latest, whose earlier content is before, then make its line and
+    play it to the end. If reason is set, log it as why there is no line instead. now, idle and started are as in
+    welcome_skip."""
+    kind = event["hook_event_name"]
+    # A new token drops any line still being made for this session. An event without a line keeps the old one, so that a
+    # quick reply doesn't drop the welcome, unless it is the user's message, which makes the line out of date.
+    token = before.get("token") if reason and kind != "UserPromptSubmit" else now
     started = started or kind == "UserPromptSubmit" or (kind == "Stop" and reason != OWN_COMMAND)
-    write_text(latest, json.dumps({"kind": kind, "time": now, "started": started, "token": token}))
+    # Leave out the kind of an event without a line, so that the permission prompt after an unspoken question is spoken.
+    write_text(latest, json.dumps({"kind": None if reason else kind, "time": now, "started": started, "token": token}))
     if reason:
         log(f"{kind} skipped: {reason}")
         return
@@ -917,7 +957,7 @@ def handle(event):
     if read_json(latest, {}).get("token") != token or load_config()["muted"]:
         log(f"{kind} dropped as out of date: {line}")
         return
-    play(path, config["volume"])
+    player = play(path, config["volume"])
     if plain:
         # Keep the spelling from before inflect, so the writer doesn't copy its capitals.
         remember_line(character, plain)
@@ -929,6 +969,8 @@ def handle(event):
     for old in latest.parent.glob("*.json"):
         if now - old.stat().st_mtime > 7 * 86400:
             old.unlink(missing_ok=True)
+    # Wait for the line to end, so that handle keeps the claim and no other line cuts it off.
+    player.wait()
 
 
 def mute(state):

@@ -30,6 +30,9 @@ guidance on earlier output in system prompts, as the user suggested.
 At the end of a turn he also gets a summary of the user's last message, from a second Haiku call that runs beside the
 first (`request_behind`). The user wants to see how his lines change with that context.
 
+One line of any kind is made and played at a time across all sessions (0.18.1). `claim_line` holds off the others until
+it ends or is dropped, and they stay unspoken. Questions and permission prompts ignore the cooldown but not the claim.
+
 After that: item 1 of "Next round", lines about requests that claim a cause or result the user never mentioned.
 
 ## Decided by the user

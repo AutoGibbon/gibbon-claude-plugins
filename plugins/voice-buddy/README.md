@@ -14,7 +14,8 @@ without steps or details, then the model set by `writer_model` performs it as th
 turn, a second Haiku call sums up your last message, so the character also knows what you asked for.
 
 The plugin stays silent for subagents, for headless `claude -p` runs, and when Claude stops with background tasks still
-running. A new line cuts off the one playing, whichever session it came from.
+running. One line is made and played at a time across all sessions. Anything that happens in the meantime, including a
+question or permission prompt, gets no line.
 
 ## Requirements
 
@@ -54,7 +55,7 @@ The plugin creates `~/.claude/voice-buddy/config.json` when it first runs, and a
 Slash commands don't get a welcome. When you come back within the hour, the character hears how long
 you were away about one time in four, and otherwise remarks on your message. After an hour or more it always hears.
 
-Questions and permission prompts are always spoken, whatever these limits are.
+Questions and permission prompts ignore these limits. They go unspoken only while another line is being made or played.
 
 ## Characters
 
