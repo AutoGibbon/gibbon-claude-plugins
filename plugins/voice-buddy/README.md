@@ -28,29 +28,15 @@ running. A new line cuts off the one playing, whichever session it came from.
 - `/voice-buddy:model openai/gpt-6-luna` sets the model that writes the lines, after checking that OpenRouter has it.
   `/voice-buddy:model haiku` goes back to Haiku. With no ID it shows the current model.
 - `/voice-buddy:character rocky` switches character. With no name it lists the characters available.
-  `/voice-buddy:character rocky, rocky, rocky-joke` has the plugin pick one of them at random for each line.
-
-- `/voice-buddy:talk rocky` opens a terminal window where you chat with the character. With no name it picks one from
-  your `character` setting.
-
-## Talking to a character
-
-Type in the chat window, and the character answers in text and aloud. Nothing you say there reaches your Claude Code
-session, and the character can't see what Claude is working on.
-
-- The character remembers the last ten exchanges, until you close the window or press Ctrl+C.
-- While muted, replies are text only.
-- Each reply starts the cooldown, so "finished" lines and welcomes hold off while you chat. Questions and permission
-  prompts are still spoken, and cut off a reply that is playing.
-- On macOS and Linux the command prints what to run in a terminal instead of opening a window.
+  `/voice-buddy:character rocky, rocky, my-character` has the plugin pick one of them at random for each line.
 
 ## Settings
 
 The plugin creates `~/.claude/voice-buddy/config.json` when it first runs, and adds new settings to it after an update:
 
 - `character`: the name of a character, or the full path of a character file. Give a list, such as
-  `["rocky", "rocky", "rocky-joke"]`, to have the plugin pick one at random for each line; a name listed twice comes up
-  more often.
+  `["rocky", "rocky", "my-character"]`, to have the plugin pick one at random for each line; a name listed twice comes
+  up more often.
 - `muted`: `true` or `false`.
 - `volume`: 0 to 100.
 - `min_turn_seconds`: no "finished" line for a turn shorter than this, 60 by default.
@@ -74,8 +60,7 @@ Questions and permission prompts are always spoken, whatever these limits are.
 A character is a Markdown file. Put yours in `~/.claude/voice-buddy/characters/`, where plugin updates leave it alone.
 A file there replaces a bundled character of the same name; copy [`rocky.md`](characters/rocky.md) as a starting point.
 
-Three characters are bundled: `rocky`; [`rocky-joke`](characters/rocky-joke.md), who makes every line a joke; and
-[`co-driver`](characters/co-driver.md), who panics as Claude ignores every pace note. To give a character several
+One character is bundled: `rocky`, a blunt and excitable alien engineer. To give a character several
 moods, copy its file once for each and list the copies in `character`.
 
 - `voice_id` (required): the ElevenLabs voice ID.
@@ -91,6 +76,9 @@ moods, copy its file once for each and list the copies in `character`.
   here even if you picked them on its website, because the plugin sends them with each line.
 - `tags_per_line`: how many voice tags to use in a line, as a range such as `3-6` or a maximum such as `2`. `0` means
   none. The plugin removes any over the maximum. `line_prefix`, `sample_line` and permission lines don't count.
+- `max_words`: the most words to ask for in a line. Without it, the writer is told `max_characters`.
+- `question_word`: a word the plugin puts before every question mark, such as `question` for Rocky's "You ready,
+  question?".
 - `calls_claude`: what the character calls Claude. Give a list, such as `[Robot, Robot, Helper]`, to have the plugin
   pick one at random for each line; a name listed twice comes up more often.
 - `calls_user`: a name or list of names for you. The plugin has the character use one in about two lines out of five.
@@ -110,9 +98,12 @@ The plugin requests the audio of `sample_line` and each permission line once, th
 in `~/.claude/voice-buddy/cache/clips/<character>/`. Changing the line, voice, model, effects or `line_prefix` makes a
 new clip.
 
-The character decides style, mood, order and emphasis, and how much of the line is about the work at all. The plugin's own
-rules come first on a few points: facts about the work come only from the gist, a failure or missing test is mentioned,
-decisions are left to you, the line stays under `max_characters`, and Claude is called by the name picked for the line.
+Write the character as a person: history, temperament, how they treat you, how they came to talk as they do. Add about
+eight things they said away from work, because the model copies the voice from them. Lines about work get repeated.
+
+The plugin adds its own rules: the line says what the news is, including anything failed, unfinished or lost; it adds no
+facts; and it leaves your choices to you. To score a character's lines, see
+[`evals/voice-buddy`](../../evals/voice-buddy/README.md).
 
 ## Cost and privacy
 
@@ -123,8 +114,6 @@ characters at most of ElevenLabs credit and the `line_prefix`.
 - An OpenRouter model sees Haiku's summary and the character file's text. Requests ask OpenRouter to use only hosts
   that don't collect data.
 - ElevenLabs sees the spoken line.
-- In a chat, the model set by `writer_model` sees your messages as you typed them, without Haiku's summary in between. If
-  that model fails, Haiku sees them too. The plugin doesn't save the chat, but it keeps the audio of the last ten lines.
 
 Haiku is told to leave secrets and names out of the summary. That is an instruction, not a filter, and a name can slip
 through.

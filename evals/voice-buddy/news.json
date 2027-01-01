@@ -1,0 +1,6 @@
+{
+  "greeting": ["The user asked for help making the map screen load faster.", "The user asked for a sound to play when a player levels up.", "The user is annoyed that the settings page keeps losing their changes.", "The user wants to rename the project.", "The user said hello and asked for ideas for a birthday app."],
+  "return": ["The user reported that the new version works on their phone.", "The user asked to undo the last change.", "The user is cross that the search still finds nothing.", "The user asked to try the cheaper hosting."],
+  "Stop": ["The crash is fixed and tests pass.", "The build fails; the cause isn't known yet.", "The level editor is finished but hasn't been tested.", "The fix made things worse, so it was undone.", "The translation is half done; it needs the missing phrases from you.", "Two of the nine tests fail.", "The password was visible in the log; it has been removed, and you need to change it.", "The website is live.", "The spelling in the help page is corrected.", "The requested feature isn't possible with this library.", "The plan is written; nothing is built yet.", "The backup failed and some data may be lost."],
+  "PreToolUse": ["It needs you to choose between three layouts.", "It wants to know if old save files still have to load.", "It asks if it may delete the unused pictures."]
+}
