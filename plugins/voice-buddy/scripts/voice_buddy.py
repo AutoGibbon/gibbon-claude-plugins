@@ -615,7 +615,7 @@ def write_line(character, summary, model, limit, occasion, label, request=None):
     )
     recent = recent_lines(character)
     if recent:
-        rules += "\n\nThese are the last few things you said:\n" + "\n".join(f"- {line}" for line in recent)
+        rules += "\n\nThese are the last few things you said, from oldest to newest:\n" + "\n".join(f"- {line}" for line in recent)
     allowed = {tag.lower() for tag in bank + tags_in(character["persona"])}
 
     def finish(text):
