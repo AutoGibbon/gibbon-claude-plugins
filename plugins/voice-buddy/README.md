@@ -95,9 +95,8 @@ moods, copy its file once for each and list the copies in `character`.
   it, or with `0`, the writer sees none. Each character has its own list, kept in
   `~/.claude/voice-buddy/cache/recent/<character>.json`. `sample_line` and permission lines aren't added to it.
 - `daydream_chance`: the share of finished-turn lines and welcomes, from 0 to 1, in which the character talks
-  about its own life instead of remarking on the news or your message. At the end of a turn it still says first if
-  something failed, may be lost or waits for you. Questions are never daydreams. Without this field, the character never
-  daydreams.
+  about its own life instead of remarking on the news or your message, even when something failed or waits for you.
+  Questions are never daydreams. Without this field, the character never daydreams.
 - `calls_claude`: what the character calls Claude. Give a list, such as `[Robot, Robot, Helper]`, to have the plugin
   pick one at random for each line; a name listed twice comes up more often.
 - `calls_user`: a name or list of names for you. The plugin has the character use one in about two lines out of five.

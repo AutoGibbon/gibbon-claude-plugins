@@ -35,7 +35,8 @@ it ends or is dropped, and they stay unspoken. Questions and permission prompts 
 
 In about 30% of his finished-turn lines and welcomes Rocky daydreams: he talks about his own life instead of the work
 (`daydream_chance`, 0.19.0). The log marks these lines `daydream`. The user wants him free to think out loud or talk as
-himself. Watch for repeated props, above all rope, which comes from his sample lines.
+himself, and not about the work, even when something failed. Watch for repeated props, above all rope,
+which comes from his sample lines.
 
 After that: item 1 of "Next round", lines about requests that claim a cause or result the user never mentioned.
 

@@ -73,8 +73,9 @@ stay on DeepSeek.
 - For daydreams (`DAYDREAM_OCCASION`), ask for one invented thing that has nothing to do with the work, and say that the
   user already knows the news. Told only that the line needn't be about the work, Rocky still reported it in most of 21
   lines. With the new wording, all 19 lines with no failure or choice in the news were about his own life, two of them
-  after a word on the news, and the 6 others told the news first. Rope turned up in about a
-  third of lines. `score.py` never daydreams, so it doesn't test this.
+  after a word on the news, and the 6 others told the news first, as a rule then asked. The user had
+  that rule removed, because a daydream isn't about the work. Rope turned up in about a third of lines. `score.py` never
+  daydreams, so it doesn't test this.
 
 ## What doesn't
 
