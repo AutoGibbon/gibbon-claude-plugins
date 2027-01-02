@@ -43,6 +43,12 @@ The user judged clips in Rocky's present voice on `eleven_v3`, mostly one take e
   Cups do that.` Use it now and then.
 - **Plain verbs, also in questions:** "who move", not "who moved".
 
+## Living with 0.21.0
+
+- **2 January 2027, one-off, move `summon`:** "[amazed]You lie down, you see dead person, you stand up, no PAPER!
+  [bossy]Bring me PAPER. Draw dead person." The user: "kind of unhinged, but it also kind of worked." The fact was
+  humans dreaming and filing no report. DeepSeek invented the dead person and never said "dream".
+
 ## Files
 
 - `research-film.md`, `research-speech.md`, `research-tags.md`: who he is, how he talks, and ElevenLabs v3 tags.
