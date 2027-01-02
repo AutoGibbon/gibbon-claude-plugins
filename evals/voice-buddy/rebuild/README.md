@@ -25,7 +25,23 @@ This folder holds the research, the material and the tests. [`docs/status.md`](.
 - **Written ahead or live:** the user picked lines written ahead by Claude 7 times and DeepSeek's once, with 3 both and 1
   unsure. See [`bolt-lines.md`](bolt-lines.md).
 
-No line here has been heard aloud.
+## Listening test, 2 January 2027
+
+The user judged clips in Rocky's present voice on `eleven_v3`, mostly one take each.
+
+- **Setup: `stability: 0.5`, `line_prefix: "[robot][uneven tones]"`.** Thin evidence: four single takes of one line were
+  too alike to rank, because takes vary anyway. Over three lines in each of this setup and the 0.20.2 one, the user
+  picked out one clip as best, and it was this setup. All later clips used it. Go back if the robot sound drifts.
+- **Keep:** `[excited] [proud] [bossy] [appalled] [worried] [softly] [curious] [annoyed] [amazed] [happy] [disgusted]
+  [mischievously]`. The user raised no complaint about these; they did not approve each one.
+- **Drop:** `[laughs]`, `[gasps]`. `[sighs]` was dropped unheard, for the same reason.
+- **No human body noises, in tags or in words.** All the clips the user rejected had one. "Ugh!" and "Ohhh" count, so
+  write neither. `research-speech.md` recommends such noises and is overruled here, and `scenarios.md` still uses
+  `[gasps]`, `[laughs]` and `[sighs]`.
+- **When he teases, put it in the words as well as the tag.** To answer a question the listener never asked, he repeats it
+  in one voice and answers in another. Preferred form: `[mischievously]Who move your cup, you ask? [proud]...Cup move.
+  Cups do that.` Use it now and then.
+- **Plain verbs, also in questions:** "who move", not "who moved".
 
 ## Files
 

@@ -15,11 +15,10 @@ Nothing in the plugin has changed for the rebuild.
 
 ## Next
 
-**Waiting on the user:** whether to go ahead with this plan, proposed on 2 January 2027 and not yet answered.
+**Waiting on the user:** whether to go ahead with steps 2 to 4 of this plan.
 
-1. **Listening test.** Play a few lines the user picked in
-   [`bolt-lines.md`](../evals/voice-buddy/rebuild/bolt-lines.md) at stability 1.0 and 0.5, with and without `[dry]` in
-   `line_prefix`. It spends ElevenLabs credit. `research-tags.md` lists what else only the ear can settle.
+1. **Listening test: done.** The results are in the rebuild README: `stability: 0.5`, no `[dry]`, twelve tags to keep, and
+   no human body noises.
 2. **Write the other seven projects** in [`projects.md`](../evals/voice-buddy/rebuild/projects.md) as finished lines,
    guided by the user's picks.
 3. **Build it into the plugin.**
