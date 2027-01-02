@@ -32,7 +32,12 @@ Nothing in the plugin has changed for the rebuild.
 4. **Replace the scoring.** `rubric.md` rewards accurate reports, and `evidence/rocky.md` is wrong about "question?",
    idioms and punchlines, so both mark livelier lines down.
 
-Eight projects are 96 lines, about five days at 20 a day. How new ones get written after that is open.
+**Don't show the user the stories.** They said that a listener who has already seen them defeats the point. They have read
+all of The Leftover Bolt, so use that one for tests. Don't quote or summarise the others to them, and don't ask them to
+approve new ones.
+
+Proposed for new stories, not yet agreed: each plays once, at about 6 story lines a day. When two unplayed ones are left,
+the plugin has Opus write another in the background and a second call check it. The user reacts to what they hear.
 
 **Also open:** the user set a low cooldown, `min_turn_seconds` 10 and `return_after_seconds` 300 on 2 January to collect
 real lines from 0.20.2, and planned an analysis at the end of the day. Ask whether it is still wanted. The lines are in
