@@ -31,6 +31,19 @@ question or permission prompt, gets no line.
   `/voice-buddy:model haiku` goes back to Haiku. With no ID it shows the current model.
 - `/voice-buddy:character rocky` switches character. With no name it lists the characters available.
   `/voice-buddy:character rocky, rocky, my-character` has the plugin pick one of them at random for each line.
+- `/voice-buddy:talk rocky` opens a terminal window where you chat with the character. With no name it picks one from
+  your `character` setting.
+
+## Talking to a character
+
+Type in the chat window, and the character answers in text and aloud. Nothing you say there reaches your Claude Code
+session, and the character can't see what Claude is working on.
+
+- The character remembers the last ten exchanges, until you close the window or press Ctrl+C.
+- While muted, replies are text only.
+- Each reply starts the cooldown, so "finished" lines and welcomes hold off while you chat. Questions and permission
+  prompts are still spoken, unless a reply is playing at that moment.
+- On macOS and Linux the command prints what to run in a terminal instead of opening a window.
 
 ## Settings
 
@@ -97,6 +110,9 @@ moods, copy its file once for each and list the copies in `character`.
 - `daydream_chance`: the share of finished-turn lines and welcomes, from 0 to 1, in which the character talks
   about its own life instead of remarking on the news or your message, even when something failed or waits for you.
   Questions are never daydreams. Without this field, the character never daydreams.
+- `freespeech_chance`: the share of finished-turn lines and welcomes, from 0 to 1, in which the character says whatever
+  is on its mind, which may be about the work or not. A line picked for both this and `daydream_chance` is a daydream.
+  Questions are never free speech. Without this field, the character never speaks freely.
 - `calls_claude`: what the character calls Claude. Give a list, such as `[Robot, Robot, Helper]`, to have the plugin
   pick one at random for each line; a name listed twice comes up more often.
 - `calls_user`: a name or list of names for you. The plugin has the character use one in about two lines out of five.
@@ -122,7 +138,8 @@ eight things they said away from work, because the model copies the voice from t
 The plugin tells every character its role, so leave that out of the file: it keeps you company while Claude works,
 doesn't do the work, and says the news and then what matters to it. The plugin also adds these rules: the line says
 what the news is, including anything failed, unfinished or lost; it adds no facts about the work; and it leaves your
-choices to you. Daydreams, set by `daydream_chance`, follow looser rules.
+choices to you. Daydreams and free speech, set by `daydream_chance` and `freespeech_chance`, follow
+looser rules.
 To score a character's lines, see [`evals/voice-buddy`](../../evals/voice-buddy/README.md).
 
 ## Cost and privacy
@@ -135,14 +152,16 @@ call when Claude finishes a turn, plus about 300 characters at most of ElevenLab
   OpenRouter to use only hosts that don't collect data. The plugin keeps a plain-text copy of each request on your
   machine, in `~/.claude/voice-buddy/cache/openrouter-requests.log`.
 - ElevenLabs sees the spoken line.
+- In a chat, the model set by `writer_model` sees your messages as you typed them, without Haiku's summary in between.
+  If that model fails, Haiku sees them too. With an OpenRouter model, the request log above holds the chat as well.
 
 Haiku is told to leave secrets and names out of the summary. That is an instruction, not a filter, and a name can slip
 through.
 
 ## Troubleshooting
 
-`~/.claude/voice-buddy/cache/voice-buddy.log` records each line, its character and timing, whether it was a daydream,
-and any error.
+`~/.claude/voice-buddy/cache/voice-buddy.log` records each line, its character and timing, whether it was a daydream
+or free speech, and any error.
 
 `openrouter-requests.log` in the same folder records the full body of every request to OpenRouter, without the API key.
 It starts again once it passes 1 MB.

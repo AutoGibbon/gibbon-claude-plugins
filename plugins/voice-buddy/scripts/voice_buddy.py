@@ -1,5 +1,5 @@
 """Speak a short line in a character's voice when Claude finishes, asks a question or needs permission, and when the
-user starts a session or comes back to one.
+user starts a session or comes back to one. Also hold a spoken chat with a character in a terminal.
 
 Usage:
   voice_buddy.py hook              handle the Claude Code hook event given as JSON on stdin
@@ -8,6 +8,8 @@ Usage:
   voice_buddy.py model [id]        set the model that writes the lines, or show it when no ID is given
   voice_buddy.py character [name]  switch character, or list the characters when no name is given. Names separated by
                                    commas have one picked at random for each line
+  voice_buddy.py talk [name]       chat with a character in this terminal
+  voice_buddy.py open-talk [name]  open a new terminal window running talk
 
 Settings, the user's characters and the cache live in ~/.claude/voice-buddy. Hook failures go to cache/voice-buddy.log
 and never to the session.
@@ -19,6 +21,7 @@ import json
 import os
 import random
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -80,6 +83,8 @@ WEAK_WORDS = set(
 )
 # How far a line may run past max_characters before it is cut, so a small overrun is still spoken whole.
 OVERRUN = 50
+# How many past exchanges a character is shown in a chat.
+CHAT_MEMORY = 10
 # The share of lines that use one of the character's calls_user names, unless its user_name_chance says otherwise.
 USER_NAME_CHANCE = 0.4
 # The share of welcomes that mention how long the user was away, when that is under LONG_AWAY seconds. Longer absences
@@ -135,6 +140,19 @@ You keep the user company at their desk while {claude}, an AI assistant, does th
 You don't do it, and you don't take the requests. {occasion}
 - If a choice is waiting for the user, ask them, and keep any preference to yourself.
 - Speak of {claude} in the third person, if at all.
+- Speak to the user as "you". {user_rule}
+- {size_rule}{rare_rule}
+{tag_rule}
+Output only the words you speak, with no quotes, labels or markdown."""
+
+TALK_RULES = """{persona}
+
+The user has sat down to chat with you alone, and you answer aloud, as yourself.
+- Reply to <message>, the latest thing they said. <chat> holds what you both said before it.
+- Talk about whatever they bring up. Don't steer the chat back to work.
+- You can't see their work, files or screen from here, or do anything for them. If they ask about those, say so in your
+  own way, and never make up facts about their work. Invent your own life, feelings and opinions freely.
+- {claude} is the AI assistant that does their computer work. Speak of it in the third person, if at all.
 - Speak to the user as "you". {user_rule}
 - {size_rule}{rare_rule}
 {tag_rule}
@@ -383,7 +401,8 @@ def occasion_for(kind, now, idle, daydream=False, freespeech=False):
     """Return the rules telling the writer what prompts a line for hook event kind at now and how to treat the summary,
     and the label of the character's bullets to include, "greeting", "return" or "". idle is how many seconds Claude had
     been idle when the user sent a message, or None if the session is new. daydream has the character talk about its own
-    life instead of remarking on the summary, except when kind is PreToolUse."""
+    life instead of remarking on the summary, and freespeech has it say whatever it likes, except when kind is
+    PreToolUse. daydream wins if both are set."""
     if kind == "Stop":
         rules = DAYDREAM_OCCASION if daydream else FREE_SPEECH_OCCASION if freespeech else NEWS_OCCASION
         return rules.replace("{when}", "{claude} has stopped working for now."), ""
@@ -609,6 +628,13 @@ def write_line(character, summary, model, limit, occasion, label, request=None):
     if request:
         prompt = f"<request>\n{request}\n</request>\n\n{prompt}"
         occasion += REQUEST_BACKGROUND
+    return perform(character, LINE_RULES, prompt, model, limit, occasion, label, recent_lines(character))
+
+
+def perform(character, template, prompt, model, limit, occasion="", label="", recent=()):
+    """Return what the character says in answer to prompt, and the model that wrote it: model, or Haiku if model fails.
+    template is LINE_RULES or TALK_RULES. The line should stay under limit characters. occasion and label come from
+    occasion_for. recent holds earlier lines to show the writer, oldest first."""
     claude_name = random.choice(as_list(character.get("calls_claude")) or ["Claude"])
     persona = fill_name(persona_for(character["persona"], label), claude_name)
     bank = tags_in(" ".join(as_list(character.get("tag_bank"))))
@@ -622,7 +648,7 @@ def write_line(character, summary, model, limit, occasion, label, request=None):
         user_rule = "This time, don't address them by any name or pet name."
     most_words = character.get("max_words")
     size_rule = f"Use at most {most_words} words." if most_words else f"Stay under {limit} characters, tags included."
-    rules = LINE_RULES.format(
+    rules = template.format(
         claude=claude_name,
         user_rule=user_rule,
         occasion=fill_name(occasion, claude_name),
@@ -631,7 +657,6 @@ def write_line(character, summary, model, limit, occasion, label, request=None):
         tag_rule=tag_rule + tag_count_rule(fewest, most) if most != 0 else tag_count_rule(fewest, most).strip(),
         persona=persona,
     )
-    recent = recent_lines(character)
     if recent:
         rules += "\n\nThese are the last few things you said, from oldest to newest:\n" + "\n".join(
             f"- {line}" for line in recent
@@ -966,7 +991,7 @@ def speak(event, config, now, idle, reason, started, before, latest):
         model = character.get("writer_model") or config["writer_model"]
         daydream = kind != "PreToolUse" and random.random() < float(character.get("daydream_chance") or 0)
         freespeech = kind != "PreToolUse" and random.random() < float(character.get("freespeech_chance") or 0)
-        if daydream:
+        if daydream or freespeech:
             # Leave out the request, because its rules tell the writer to treat the summary as the news.
             request = None
         occasion, label = occasion_for(kind, now, idle, daydream, freespeech)
@@ -986,8 +1011,9 @@ def speak(event, config, now, idle, reason, started, before, latest):
     if plain:
         # Keep the spelling from before inflect, so the writer doesn't copy its capitals.
         remember_line(character, plain)
+    mood = ", daydream" if daydream else ", free speech" if freespeech else ""
     times = f"summary {summarised - now:.1f}s, text {written - summarised:.1f}s, audio {time.time() - written:.1f}s"
-    log(f"{kind} {times}, {character['id']} by {writer}{', daydream' if daydream else ''}: {line}")
+    log(f"{kind} {times}, {character['id']} by {writer}{mood}: {line}")
     if kind in ("Stop", "UserPromptSubmit"):
         write_text(LAST_LINE, json.dumps(time.time()))
     prune_clips()
@@ -1070,11 +1096,77 @@ def choose_character(value):
     print(f"Current: {current}. Available: {', '.join(sorted(names))}. Add your own in {USER_CHARACTERS}.")
 
 
+def play_reply(character, line, volume):
+    """Play line to the end in the character's voice, after any line another session is making or playing."""
+    path = clip(character, line)
+    while not claim_line():
+        time.sleep(0.2)
+    try:
+        play(path, volume).wait()
+    finally:
+        CLAIM.unlink(missing_ok=True)
+    prune_clips()
+
+
+def chat_reply(character, chat, message):
+    """Print and speak the character's reply to message, and add both to chat, a list of (message, reply) pairs."""
+    config = load_config()
+    model = character.get("writer_model") or config["writer_model"]
+    past = "\n".join(f"User: {said}\nYou: {reply}" for said, reply in chat[-CHAT_MEMORY:])
+    prompt = f"<chat>\n{past or 'none'}\n</chat>\n\n<message>\n{message}\n</message>\n\nSpeak your reply."
+    line, _ = perform(character, TALK_RULES, prompt, model, int(config["max_characters"]))
+    chat.append((message, line))
+    shown = re.sub(r"\s+", " ", re.sub(r"\[[^\[\]]*\]", "", line)).strip()
+    print(f"{character.get('name') or character['id']}: {shown}\n", flush=True)
+    # Start the cooldown, so that finished lines and welcomes from sessions hold off during the chat.
+    write_text(LAST_LINE, json.dumps(time.time()))
+    if not config["muted"]:
+        play_reply(character, inflect(character, line), config["volume"])
+
+
+def talk(name):
+    """Chat in this terminal with the character called name, or one from pick_character if name is "", until the user
+    presses Ctrl+C or ends the input."""
+    config = load_config()
+    character = load_character(unquote(name)) if name else pick_character(config)
+    # ask_claude runs in this folder, which doesn't exist until the plugin has first written to it.
+    CACHE.mkdir(parents=True, exist_ok=True)
+    muted = " voice-buddy is muted, so replies are text only." if config["muted"] else ""
+    print(f"Talking to {character.get('name') or character['id']}. Ctrl+C to leave.{muted}\n")
+    chat = []
+    try:
+        while True:
+            message = input("You: ").strip()
+            if not message:
+                continue
+            try:
+                chat_reply(character, chat, message)
+            except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
+                print(f"voice-buddy: {e}\n")
+    except (KeyboardInterrupt, EOFError):
+        print()
+
+
+def open_talk(name):
+    """Open a terminal window running talk with the character called name, or one from the character setting if name is
+    "". Print the command to run instead on systems other than Windows."""
+    name = unquote(name) or random.choice(chosen_characters(load_config()))
+    character = load_character(name)
+    command = [sys.executable, "-X", "utf8", str(Path(__file__).resolve()), "talk", name]
+    if os.name != "nt":
+        print(f"Run this in a new terminal: {shlex.join(command)}")
+        return
+    subprocess.Popen(command, cwd=HOME, creationflags=subprocess.CREATE_NEW_CONSOLE)
+    print(f"Opened a window to talk to {character.get('name') or name}.")
+
+
 COMMANDS = {
     "mute": mute,
     "volume": set_volume,
     "model": choose_model,
     "character": choose_character,
+    "talk": talk,
+    "open-talk": open_talk,
 }
 
 
