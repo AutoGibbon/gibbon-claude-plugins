@@ -70,6 +70,11 @@ stay on DeepSeek.
   turn endings, two lines each, the share that told the news rose from 62% to 82%, and the share that linked it to what
   the user wanted from 48% to 76%. False claims were 15% before and 12% after. Opus preferred the new line 61 times and
   the old one 25. `score.py` has no requests in its news, so it doesn't test this.
+- For daydreams (`DAYDREAM_OCCASION`), ask for one invented thing that has nothing to do with the work, and say that the
+  user already knows the news. Told only that the line needn't be about the work, Rocky still reported it in most of 21
+  lines. With the new wording, all 19 lines with no failure or choice in the news were about his own life, two of them
+  after a word on the news, and the 6 others told the news first. Rope turned up in about a
+  third of lines. `score.py` never daydreams, so it doesn't test this.
 
 ## What doesn't
 
