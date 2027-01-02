@@ -62,7 +62,7 @@ The plugin creates `~/.claude/voice-buddy/config.json` when it first runs, and a
 - `max_characters`: the length of a line, voice tags included, 300 by default. A line up to 50 over is still spoken
   whole. A longer one is cut at its last full sentence.
 - `writer_model`: the model that writes the lines. `haiku`, the default, uses your Claude Code sign-in. An ID with a
-  slash, such as `openai/gpt-6-luna`, goes to OpenRouter. If that model fails or refuses, Haiku writes the line.
+  slash, such as `openai/gpt-6-luna`, goes to OpenRouter. If that model fails or refuses, the line is skipped.
   Models that can't turn thinking off are slow, and may use up their tokens before writing anything.
 
 Slash commands don't get a welcome. When you come back within the hour, the character hears how long
@@ -153,7 +153,8 @@ call when Claude finishes a turn, plus about 300 characters at most of ElevenLab
   machine, in `~/.claude/voice-buddy/cache/openrouter-requests.log`.
 - ElevenLabs sees the spoken line.
 - In a chat, the model set by `writer_model` sees your messages as you typed them, without Haiku's summary in between.
-  If that model fails, Haiku sees them too. With an OpenRouter model, the request log above holds the chat as well.
+  If that model fails or refuses, the window shows the error and no other model is tried. With an OpenRouter model, the
+  request log above holds the chat as well.
 
 Haiku is told to leave secrets and names out of the summary. That is an instruction, not a filter, and a name can slip
 through.

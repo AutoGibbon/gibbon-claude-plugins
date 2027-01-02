@@ -47,5 +47,6 @@ After that: item 1 of "Next round", lines about requests that claim a cause or r
 ## Decided by the user
 
 - DeepSeek stays the writer model. Haiku was tried.
+- If the writer model fails, the line is skipped or the chat shows the error. No other model stands in for it.
 - One bundled character, Rocky. No second character unless it helps the work.
 - "Desk buddy" stays in the rubric.

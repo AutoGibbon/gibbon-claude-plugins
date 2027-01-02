@@ -621,8 +621,8 @@ def remember_line(character, line):
 
 
 def write_line(character, summary, model, limit, occasion, label, request=None):
-    """Return the line that performs summary in the character's style, and the model that wrote it: model, or Haiku if
-    model fails. The line should stay under limit characters. occasion and label come from occasion_for.
+    """Return the line that performs summary in the character's style, written by model. The line should stay under
+    limit characters. occasion and label come from occasion_for.
     request is a summary of what the user had said before the news in summary, if known."""
     prompt = f"<summary>\n{summary}\n</summary>\n\nSpeak the line."
     if request:
@@ -632,9 +632,9 @@ def write_line(character, summary, model, limit, occasion, label, request=None):
 
 
 def perform(character, template, prompt, model, limit, occasion="", label="", recent=()):
-    """Return what the character says in answer to prompt, and the model that wrote it: model, or Haiku if model fails.
-    template is LINE_RULES or TALK_RULES. The line should stay under limit characters. occasion and label come from
-    occasion_for. recent holds earlier lines to show the writer, oldest first."""
+    """Return what the character says in answer to prompt, written by model. Raise an error if model fails or refuses,
+    and never try another one. template is LINE_RULES or TALK_RULES. The line should stay under limit characters.
+    occasion and label come from occasion_for. recent holds earlier lines to show the writer, oldest first."""
     claude_name = random.choice(as_list(character.get("calls_claude")) or ["Claude"])
     persona = fill_name(persona_for(character["persona"], label), claude_name)
     bank = tags_in(" ".join(as_list(character.get("tag_bank"))))
@@ -662,21 +662,11 @@ def perform(character, template, prompt, model, limit, occasion="", label="", re
             f"- {line}" for line in recent
         )
     allowed = {tag.lower() for tag in bank + tags_in(character["persona"])}
-
-    def finish(text):
-        line = tidy(text, allowed, limit, most)
-        word = character.get("question_word")
-        return end_questions(line, word) if word else line
-
-    try:
-        # Only OpenRouter IDs contain a slash.
-        ask = ask_openrouter if "/" in model else ask_claude
-        return finish(ask(model, rules, prompt)), model
-    except (RuntimeError, subprocess.TimeoutExpired) as e:
-        if model == "haiku":
-            raise
-        log(f"{model} failed, using haiku: {e}")
-        return finish(ask_claude("haiku", rules, prompt)), "haiku"
+    # Only OpenRouter IDs contain a slash.
+    ask = ask_openrouter if "/" in model else ask_claude
+    line = tidy(ask(model, rules, prompt), allowed, limit, most)
+    word = character.get("question_word")
+    return end_questions(line, word) if word else line
 
 
 def stress(word):
@@ -996,7 +986,8 @@ def speak(event, config, now, idle, reason, started, before, latest):
             request = None
         occasion, label = occasion_for(kind, now, idle, daydream, freespeech)
         limit = int(config["max_characters"])
-        plain, writer = write_line(character, summary, model, limit, occasion, label, request)
+        writer = model
+        plain = write_line(character, summary, model, limit, occasion, label, request)
         line = inflect(character, plain)
     if not line:
         log(f"{kind} silent")
@@ -1114,7 +1105,7 @@ def chat_reply(character, chat, message):
     model = character.get("writer_model") or config["writer_model"]
     past = "\n".join(f"User: {said}\nYou: {reply}" for said, reply in chat[-CHAT_MEMORY:])
     prompt = f"<chat>\n{past or 'none'}\n</chat>\n\n<message>\n{message}\n</message>\n\nSpeak your reply."
-    line, _ = perform(character, TALK_RULES, prompt, model, int(config["max_characters"]))
+    line = perform(character, TALK_RULES, prompt, model, int(config["max_characters"]))
     chat.append((message, line))
     shown = re.sub(r"\s+", " ", re.sub(r"\[[^\[\]]*\]", "", line)).strip()
     print(f"{character.get('name') or character['id']}: {shown}\n", flush=True)

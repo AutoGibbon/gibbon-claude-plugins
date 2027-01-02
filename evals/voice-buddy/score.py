@@ -141,7 +141,7 @@ def main(name, evidence=None):
         kind, summary = job
         event = "UserPromptSubmit" if kind in ("greeting", "return") else kind
         occasion, label = vb.occasion_for(event, time.time(), 18000 if kind == "return" else None)
-        line, _ = vb.write_line(character, summary, model, int(config["max_characters"]), occasion, label)
+        line = vb.write_line(character, summary, model, int(config["max_characters"]), occasion, label)
         return re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]", "", line)).strip()
 
     with ThreadPoolExecutor(8) as pool:
