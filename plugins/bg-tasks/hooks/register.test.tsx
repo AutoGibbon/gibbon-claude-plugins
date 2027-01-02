@@ -161,3 +161,37 @@ test("a Ctrl+B shell, a monitor, a wake-up and a cron job are listed mid-turn; d
   expect(await ui.find({ type: "Text", text: /^scheduled$/ })).toBeUndefined();
   await ui.unmount();
 });
+
+test("a long multi-line command with no description is cut to one line and leaves the agent's row drawn", async ($, on) => {
+  on("clock.now", () => ({ value: NOW }));
+  on("session.start", (_, e) => ({ cwd: e.cwd }));
+  on("tool.call", () => ({ result: { stdout: "", stderr: "", interrupted: false, backgroundTaskId: "b3" } }));
+  on("agent.list", () => ({
+    value: [
+      {
+        id: "a2",
+        description: "Build the parser",
+        type: "general-purpose",
+        status: "running",
+        taskStatus: "running",
+        label: "Build the parser",
+        startTime: NOW - 12_000,
+        model: "claude-opus-5-6",
+        tokenCount: 3_200,
+        hasRow: true,
+        kind: "local_agent" as const,
+        cwd: "/",
+        tokenSamples: [] as number[],
+      },
+    ],
+  }));
+
+  await $.session.start({ cwd: "/", surface: "vscode", isInteractive: true });
+  await $.tool.call({ tool: "Bash", command: `python - <<'E'\n${"x".repeat(10_001)}\nE` });
+
+  const ui = await $.ui.mount({ ...BAND, surface: "vscode" });
+  expect((await ui.find({ type: "Text", text: "Build the parser" }))?.text).toBe("Build the parser");
+  const command = (await ui.find({ type: "Text", text: /^python/ }))?.text;
+  expect(command).toBe(`python - <<'E' ${"x".repeat(65)}`);
+  await ui.unmount();
+});

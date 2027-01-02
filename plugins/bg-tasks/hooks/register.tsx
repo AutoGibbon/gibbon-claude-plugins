@@ -250,7 +250,11 @@ export const register: Register = (on) => {
     const header = [running > 0 ? `${running} running` : "", pending.length > 0 ? `${pending.length} scheduled` : ""]
       .filter((part) => part !== "")
       .join(", ");
-    const shown = lines.slice(0, MAX_LISTED);
+    // Cut each task to one line of the band, because the engine refuses a Box wider than 10,000.
+    const shown = lines.slice(0, MAX_LISTED).map((line) => ({
+      ...line,
+      task: line.task.replace(/\s+/g, " ").trim().slice(0, e.props.bodyColumns),
+    }));
     const width = (column: keyof Line) => Math.max(...shown.map((line) => line[column].length));
     // A figure column no shown line fills is left out, so a bash-only band ends after the task.
     const figures = FIGURES.filter((column) => width(column) > 0);
