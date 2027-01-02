@@ -16,8 +16,8 @@ max_words: 16
 question_word: question
 rare_words: [good]
 recent_lines: 5
-daydream_chance: 0.15
-freespeech_chance: 0.15
+daydream_chance: 0.3
+freespeech_chance: 0.43
 tags_per_line: 0
 sample_line: "This is Rocky volume. Good, question?"
 permission_lines:
