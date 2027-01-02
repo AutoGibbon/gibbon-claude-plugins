@@ -1,15 +1,17 @@
 # voice-buddy
 
-A desk buddy watches your Claude Code session and says a short line aloud, in the CLI and in VS Code:
+A desk buddy keeps you company in Claude Code and says a short line aloud, in the CLI and in VS Code. Rocky, the
+bundled character, has a life of his own: he tells you about his projects, a line at a time, and not about your work.
 
 | When | Line |
 |---|---|
-| You start a session, or come back to one after five minutes or more | A welcome that remarks on your message |
-| Claude finishes a turn of a minute or more | The main thing Claude's reply says, or nothing if it is trivial |
+| You start a session, or come back to one after five minutes or more | Rocky: something from his own life. Without a life file: a welcome that remarks on your message |
+| Claude finishes a turn of a minute or more | Rocky: something from his own life. Without a life file: the main thing Claude's reply says, or nothing if it is trivial |
 | Claude asks a question | That Claude needs an answer, and what about |
 | Claude has waited about six seconds for permission | One of the character's `permission_lines`, picked at random |
 
-Apart from permission lines, each line is written in two steps. Haiku gives the gist in a dozen words or so,
+A character with a [life file](#life-files) speaks from that on welcomes and finished turns. Any other line, apart from
+permission lines, is written in two steps. Haiku gives the gist in a dozen words or so,
 without steps or details, then the model set by `writer_model` performs it as the character. When Claude finishes a
 turn, a second Haiku call sums up your last message, so the character also knows what you asked for.
 
@@ -97,10 +99,13 @@ moods, copy its file once for each and list the copies in `character`.
   (`FixedFixedFixed!`) in every line. Without this field, lines are sent as written. `sample_line` and permission lines
   never change.
 - `exclaim_tags`: voice tags such as `[shout]`. The plugin puts one before the first exclamation in half of the lines it
-  respells that have one.
+  respells that have one and have no tag yet.
 - `max_words`: the most words to ask for in a line. Without it, the writer is told `max_characters`.
 - `question_word`: a word the plugin puts before every question mark, such as `question` for Rocky's "You ready,
   question?".
+- `question_word_chance`: the share of questions that get `question_word`, from 0 to 1. All do without this field.
+- `drop_words`: words the plugin cuts from every line a model writes, however drawn out: `oh` also cuts "Ohhh".
+- `reminder`: a rule repeated after each request for a line about the character's own life, for one the model forgets.
 - `rare_words`: words the character overuses, such as `[good]`. The plugin rules each one out of three lines in four,
   picked at random. Avoid phrases that share a word the character needs: ruling out "want to see" also cost Rocky "you
   want".
@@ -140,11 +145,32 @@ doesn't do the work, and says the news and then what matters to it. The plugin a
 what the news is, including anything failed, unfinished or lost; it adds no facts about the work; and it leaves your
 choices to you. Daydreams and free speech, set by `daydream_chance` and `freespeech_chance`, follow
 looser rules.
+
+### Life files
+
+A character has a life of its own if a file named after it, such as `rocky.life.json` for `rocky.md`, sits beside it.
+**Don't open Rocky's if you want his stories to surprise you.**
+
+- `stories`: told in order, each as an `id`, finished `lines` spoken word for word, and a fact, `after`, that he may bring
+  up once the story is over. Each line is spoken once.
+- `story_lines_per_day`: the most story lines in a day, 6 by default, at least half an hour apart.
+- `asides`: facts for the lines in between. The writer model turns one into a line, and none repeats until all are used.
+- `gags`: running jokes, each with an `id`, `stages` told in order, and `gap_days` between them.
+- `openings` and `returns`: facts for your first message after 4 hours, and after 2 days.
+- `moves`: what the character does to you with a line, each with a `name`, what it `ask`s of the writer, and the `voices`
+  that suit it.
+
+When the stories run out, the character carries on with the rest. `~/.claude/voice-buddy/progress/<character>.json` holds
+how far it has got; delete it to start again.
+
 To score a character's lines, see [`evals/voice-buddy`](../../evals/voice-buddy/README.md).
 
 ## Cost and privacy
 
-Each line is two Haiku calls on your Claude Code sign-in, or one Haiku call and one OpenRouter call, with one more Haiku
+A line from a life file is at most one call to the writer model, and a story line is none. It sends the character's text
+and a fact from the life file, and nothing of yours.
+
+Any other line is two Haiku calls on your Claude Code sign-in, or one Haiku call and one OpenRouter call, with one more Haiku
 call when Claude finishes a turn, plus about 300 characters at most of ElevenLabs credit and the `line_prefix`.
 
 - Haiku sees your message and Claude's reply.
@@ -161,8 +187,8 @@ through.
 
 ## Troubleshooting
 
-`~/.claude/voice-buddy/cache/voice-buddy.log` records each line, its character and timing, whether it was a daydream
-or free speech, and any error.
+`~/.claude/voice-buddy/cache/voice-buddy.log` records each line, its character and timing, whether it was a story, a
+line about the character's own life, a daydream or free speech, and any error.
 
 `openrouter-requests.log` in the same folder records the full body of every request to OpenRouter, without the API key.
 It starts again once it passes 1 MB.

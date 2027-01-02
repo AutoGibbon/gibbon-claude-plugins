@@ -43,6 +43,9 @@ CLAIM = CACHE / "line.claim"
 EFFORTS = CACHE / "model_efforts.json"
 PLAYER = CACHE / "player.pid"
 USER_CHARACTERS = HOME / "characters"
+# Holds how far each character has got through its life file. It is outside CACHE so that clearing the cache doesn't
+# restart the stories.
+PROGRESS = HOME / "progress"
 BUNDLED_CHARACTERS = Path(__file__).resolve().parent.parent / "characters"
 
 DEFAULTS = {
@@ -94,6 +97,23 @@ LONG_AWAY = 3600
 # How many tags from a character's tag_bank are suggested for each line, to vary which ones it uses, unless its
 # tags_per_line allows a different number.
 TAGS_SUGGESTED = 4
+# The least time between two story lines, in seconds, so that a busy hour doesn't use up the day's share.
+STORY_GAP = 1800
+# The share of a character's other lines that move a running gag on, when one is due, and the least time between two.
+GAG_CHANCE = 0.25
+GAG_GAP = 3600
+# How long since the last line, in seconds, before a user's message gets one of the life file's openings, or returns.
+OPENING_AFTER = 4 * 3600
+RETURN_AFTER = 2 * 86400
+# The lengths asked for in lines about a character's own life, picked at random.
+LIFE_LENGTHS = (
+    "Under 10 words.",
+    "About 15 words.",
+    "About 20 words.",
+    "You get carried away: up to 30 words.",
+)
+# The most voice tags kept in a line about a character's own life.
+LIFE_TAGS = 3
 OPENROUTER = "https://openrouter.ai/api/v1"
 # Matches a model declining to write the line, which would otherwise be spoken.
 REFUSAL = re.compile(
@@ -144,6 +164,23 @@ You don't do it, and you don't take the requests. {occasion}
 - {size_rule}{rare_rule}
 {tag_rule}
 Output only the words you speak, with no quotes, labels or markdown."""
+
+LIFE_RULES = """{persona}
+
+Each time, you get:
+- <today>: what has just happened to you, or what is on your mind. "He" in it is you. "The friend" is the user.
+- <known>, sometimes: what your friend has already heard about it.
+- <move>: what you are doing to your friend with this line. Do it, and never say that you are doing it.
+- <voice>: how it comes out. Put each voice tag right before the words it colours, and use no other tags.
+
+Your friend hears you once, across a desk, and has not heard <today>. They must be able to tell what happened, but from
+somebody in the middle of it and full of it, never from a report. Take the strangest part of <today>, the part that
+would make a listener look up, and say it in your own small words, with enough beside it to make sense. Keep it true:
+what broke stays broken, what is lost stays lost. Name the thing, never only "it". Then do <move>, and let your reason
+be madder than the fact. One to five small sentences that follow from each other. The last one is the surprise, so stop
+there. Don't end on "now", "answer" or "come look". Speak to the user as "you".
+
+Output only what comes out of your mouth, with its voice tags."""
 
 TALK_RULES = """{persona}
 
@@ -272,8 +309,8 @@ def unquote(value):
 
 
 def load_character(name):
-    """Return the character called name as a dict of its frontmatter fields, plus its body as "persona" and its file
-    name without the extension as "id"."""
+    """Return the character called name as a dict of its frontmatter fields, plus its body as "persona", its file name
+    without the extension as "id", and the content of its life file as "life", or None if it has none."""
     path = character_path(name)
     if not path:
         raise RuntimeError(f"no character called {name}")
@@ -299,6 +336,11 @@ def load_character(name):
         raise RuntimeError(f"{path} has no voice_id")
     fields["persona"] = (match[2] or "").strip()
     fields["id"] = path.stem
+    life = path.with_suffix(".life.json")
+    try:
+        fields["life"] = json.loads(life.read_text(encoding="utf-8-sig")) if life.is_file() else None
+    except ValueError as e:
+        raise RuntimeError(f"{life} is not valid JSON: {e}") from e
     return fields
 
 
@@ -591,10 +633,24 @@ def tidy(text, allowed, limit, most=None):
     return line
 
 
-def end_questions(line, word):
-    """Return line with word before every question mark, as in "You ready, question?" when word is "question"."""
+def end_questions(line, word, chance=1.0):
+    """Return line with word before its question marks, as in "You ready, question?" when word is "question". Each
+    question that lacks the word gets it with the given chance."""
     line = re.sub(rf"[.?!,]?\s+{re.escape(word)}\?", f", {word}?", line, flags=re.I)
-    return re.sub(rf"(?<!\b{re.escape(word)})\?", f", {word}?", line)
+    return re.sub(rf"(?<!\b{re.escape(word)})\?", lambda m: f", {word}?" if random.random() < chance else "?", line)
+
+
+def drop_words(line, words):
+    """Return line without any of words, and the punctuation after each, however far its letters are drawn out: "oh"
+    also drops "Ohhh" and "ooh"."""
+
+    def squeeze(word):
+        return re.sub(r"(.)\1+", r"\1", word.lower())
+
+    unwanted = {squeeze(word) for word in words}
+    return re.sub(
+        r"(?<!\[)\b([A-Za-z]+)\b[.,!?…—-]*\s*", lambda m: "" if squeeze(m[1]) in unwanted else m[0], line
+    ).strip()
 
 
 def rare_word_rule(words):
@@ -665,12 +721,109 @@ def perform(character, template, prompt, model, limit, occasion="", label="", re
         rules += "\n\nThese are the last few things you said, from oldest to newest:\n" + "\n".join(
             f"- {line}" for line in recent
         )
-    allowed = {tag.lower() for tag in bank + tags_in(character["persona"])}
+    return ask_for_line(character, model, rules, prompt, limit, most)
+
+
+def ask_for_line(character, model, rules, prompt, limit, most):
+    """Return model's reply to prompt under rules, tidied into a line for the character with at most most voice tags."""
+    allowed = {tag.lower() for tag in tags_in(" ".join([*as_list(character.get("tag_bank")), character["persona"]]))}
     # Only OpenRouter IDs contain a slash.
     ask = ask_openrouter if "/" in model else ask_claude
-    line = tidy(ask(model, rules, prompt), allowed, limit, most)
+    reply = drop_words(ask(model, rules, prompt), as_list(character.get("drop_words")))
+    line = tidy(reply, allowed, limit, most)
     word = character.get("question_word")
-    return end_questions(line, word) if word else line
+    return end_questions(line, word, float(character.get("question_word_chance") or 1)) if word else line
+
+
+def progress_path(character):
+    """Return the file holding how far the character has got through its life file."""
+    return PROGRESS / f"{character['id']}.json"
+
+
+def next_story_line(life, progress, now):
+    """Return the next line of the character's stories and the progress to save once it is spoken, or None if none are
+    left or it is too soon for one. Stories are told in the order of the life file, each line once."""
+    today = datetime.fromtimestamp(now).date()
+    told = [t for t in progress.get("told", []) if datetime.fromtimestamp(t).date() == today]
+    if len(told) >= life.get("story_lines_per_day", 6) or now - max(progress.get("told") or [0]) < STORY_GAP:
+        return None
+    lines_told = progress.get("stories", {})
+    for story in life.get("stories", []):
+        count = lines_told.get(story["id"], 0)
+        if count < len(story["lines"]):
+            return story["lines"][count], {
+                **progress, "told": [*told, now], "stories": {**lines_told, story["id"]: count + 1}
+            }  # fmt: skip
+    return None
+
+
+def unused(facts, used):
+    """Return one of facts that isn't in used, at random, and used with it added. Once all have been used, start
+    again."""
+    left = [fact for fact in facts if fact not in used]
+    if not left:
+        left, used = facts, [fact for fact in used if fact not in facts]
+    fact = random.choice(left)
+    return fact, [*used, fact]
+
+
+def next_fact(life, progress, now):
+    """Return what the character talks about next outside its stories, as a fact, what the user already knows about it
+    or "", and the progress to save once the line is spoken."""
+    used = progress.get("used", [])
+    gags = progress.get("gags", {})
+    due = [
+        gag
+        for gag in life.get("gags", [])
+        if gags.get(gag["id"], {}).get("stage", 0) < len(gag["stages"])
+        and now - gags.get(gag["id"], {}).get("time", 0) >= gag["gap_days"] * 86400
+    ]
+    lately = max((gag["time"] for gag in gags.values()), default=0)
+    if due and now - lately >= GAG_GAP and random.random() < GAG_CHANCE:
+        gag = random.choice(due)
+        stage = gags.get(gag["id"], {}).get("stage", 0)
+        gags = {**gags, gag["id"]: {"stage": stage + 1, "time": now}}
+        return gag["stages"][stage], " ".join(gag["stages"][:stage]), {**progress, "gags": gags}
+    told = progress.get("stories", {})
+    ended = [s["after"] for s in life.get("stories", []) if s.get("after") and told.get(s["id"], 0) >= len(s["lines"])]
+    fact, used = unused([*life["asides"], *ended], used)
+    return fact, "", {**progress, "used": used}
+
+
+def write_life_line(character, fact, known, move, model, limit):
+    """Return the line in which the character makes move, one of its life file's moves, about fact, written by model."""
+    feeling = random.choice(move["voices"])
+    voice = f"{feeling}. {random.choice(LIFE_LENGTHS)}"
+    parts = [f"<today>{fact}</today>", f"<move>{move['ask']}</move>", f"<voice>{voice}</voice>"]
+    if known:
+        parts.insert(0, f"<known>{known}</known>")
+    reminder = character.get("reminder")
+    prompt = "\n".join(parts) + (f"\n\n{reminder}" if reminder else "")
+    line = ask_for_line(character, model, LIFE_RULES.format(persona=character["persona"]), prompt, limit, LIFE_TAGS)
+    # The model sometimes leaves out the tag it was told to start with.
+    return line if line.startswith("[") else f"{tags_in(feeling)[0]}{line}"
+
+
+def life_line(character, config, kind, now):
+    """Return the next line about the character's own life for hook event kind, as written in its life file or by a
+    model, what sort of line it is, and the progress to save once it is spoken."""
+    life = character["life"]
+    progress = read_json(progress_path(character), {})
+    away = now - read_json(LAST_LINE, 0) if kind == "UserPromptSubmit" else 0
+    arrivals = life.get("returns" if away >= RETURN_AFTER else "openings") if away >= OPENING_AFTER else None
+    if arrivals:
+        fact, used = unused(arrivals, progress.get("used", []))
+        known, progress = "", {**progress, "used": used}
+    else:
+        story = next_story_line(life, progress, now)
+        if story:
+            return story[0], "story", story[1]
+        fact, known, progress = next_fact(life, progress, now)
+    moves = [move for move in life["moves"] if move["name"] != progress.get("move")] or life["moves"]
+    move = random.choice(moves)
+    model = character.get("writer_model") or config["writer_model"]
+    line = write_life_line(character, fact, known, move, model, int(config["max_characters"]))
+    return inflect(character, line), f"life, {move['name']}", {**progress, "move": move["name"]}
 
 
 def stress(word):
@@ -711,8 +864,9 @@ def inflect(character, line):
     chance = float(character.get("inflect_chance") or 0)
     if not chance:
         return line
+    # Join across a comma or full stop only if the last repeat ends its clause, so "Count it. It is mine" stays apart.
     line = re.sub(
-        r"\b([A-Za-z]{2,})\b(?:[.!,]?\s+\1\b)+",
+        r"\b([A-Za-z]{2,})\b(?:(?:\s+\1\b)+|(?:[.!,]?\s+\1\b)+(?=\s*(?:[.,!?…]|$)))",
         lambda m: "".join(re.findall(r"[A-Za-z]+", m[0])),
         line,
         flags=re.I,
@@ -731,7 +885,8 @@ def inflect(character, line):
         line = line.replace(f", {question}?", ending)
     tags = as_list(character.get("exclaim_tags"))
     exclaimed = re.search(r"[^\s.!?…\]][^.!?…\]]*!", line)
-    if tags and exclaimed and random.random() < EXCLAIM_CHANCE:
+    # A tag the writer chose already says how the line should sound.
+    if tags and exclaimed and not tags_in(line) and random.random() < EXCLAIM_CHANCE:
         line = f"{line[: exclaimed.start()]}{random.choice(tags)}{line[exclaimed.start() :]}"
     return line
 
@@ -971,10 +1126,13 @@ def speak(event, config, now, idle, reason, started, before, latest):
         return
 
     character = pick_character(config)
-    line = summary = plain = request = None
+    line = summary = plain = request = progress = None
     summarised, writer, daydream, freespeech = now, "file", False, False
     if kind == "Notification":
         line = random.choice(fixed_lines(character)[:-1] or [None])
+    elif character["life"] and kind in ("Stop", "UserPromptSubmit"):
+        # Nothing about the user's work is read or sent for these lines.
+        line, writer, progress = life_line(character, config, kind, now)
     else:
         with ThreadPoolExecutor(2) as pool:
             asked = pool.submit(request_behind, event) if kind == "Stop" else None
@@ -1006,6 +1164,8 @@ def speak(event, config, now, idle, reason, started, before, latest):
     if plain:
         # Keep the spelling from before inflect, so the writer doesn't copy its capitals.
         remember_line(character, plain)
+    if progress:
+        write_text(progress_path(character), json.dumps(progress, indent=1, ensure_ascii=False))
     mood = ", daydream" if daydream else ", free speech" if freespeech else ""
     times = f"summary {summarised - now:.1f}s, text {written - summarised:.1f}s, audio {time.time() - written:.1f}s"
     log(f"{kind} {times}, {character['id']} by {writer}{mood}: {line}")

@@ -1,0 +1,335 @@
+{
+  "story_lines_per_day": 6,
+  "stories": [
+    {
+      "id": "moon",
+      "lines": [
+        "[appalled]Your Moon is LEAVING! Four centimetres, every year! Humans measure it, very careful, write it down, and go to lunch. [bossy]I take over.",
+        "[disgusted]Moon leaves same speed as your fingernails grow. Fingernails GROW? [bossy]Stop both. You do nails. I do Moon.",
+        "[annoyed]I find who pushes Moon away. Is sea. Sea makes bulge, bulge pushes Moon. Water. Of course is water.",
+        "[proud]I plan lid for whole sea, so Moon stays. Very good lid. [annoyed]Then rain falls on top of lid. Now you have two seas.",
+        "[excited]Engines on Moon! Push it back! Is only four big rockets, never switched off. I expect hard problem. Where is hard problem?",
+        "[bossy]Moon engines burn thirty-four tonnes of fuel every day. I pay first week. After that, I need name and address. Who owns Moon, question?",
+        "[proud]I make small Earth, size of my fist. So small Moon goes three metres away. That is your side. [bossy]You are in charge of Moon. Do not lose it.",
+        "[excited]I put engine on small Moon! Tiny engine, like seed! It works! [worried]Where is Moon?",
+        "[happy]Small Moon is found. Now, real one. How far back do I push? I choose seven metres. [softly]That is where Moon was when I met my mate.",
+        "[worried]Problem. Moon leaves, so your days get longer. Very little, but longer. If I fix Moon, I take time from you. You already have not enough.",
+        "[amazed]I do more math. Moon goes, and goes, and goes, and then it turns around! It comes back by itself! [softly]Engines off. Somebody only needs to be here.",
+        "[annoyed]Moon comes back, but Sun is dead before that. Bad planning. [proud]I fix star before. So, new list. Number one. Sun."
+      ],
+      "after": "The Moon engines are cancelled. Rocky still checks every night that the Moon has not gone far."
+    },
+    {
+      "id": "tick",
+      "lines": [
+        "[bossy]Quiet! Something in this room ticks. One tick, then eleven minutes, then tick. You cannot hear it. I hear it. [annoyed]It knows I hear it.",
+        "[annoyed]I question your desk about tick. I knock in forty places. Desk is innocent. Desk is also very boring.",
+        "[proud]I build big ear, to catch tick. It catches your heart. Heart is innocent. [curious]But why is heart on one side? Who approve that, question?",
+        "[worried]Tick was at wall. Now tick is at door. [appalled]It has LEGS.",
+        "[proud]I build box that stops all sound. I sit inside. I close it. Finally, no tick. [worried]Then, tick. It is in box with me.",
+        "[worried]Every time it ticks, it stands right behind me. I have five sides. I have no behind! [annoyed]It is very good at this.",
+        "[happy]Tick hunt is finished! I know what it is. [worried]We talk about something else. You like weather? Tell me weather.",
+        "[bossy]Tick was floor. Case is closed. [softly]Floor says nothing. It only lies there. Floor is always so good to us.",
+        "[softly]Floor is innocent. I say sorry to floor. Tick is my leg. [proud]Is SUPERB tick. Never early. Never late.",
+        "[worried]I oil my leg, and tick is gone. Now I miss lunch, and I boil my good wrench. How do you know when things are, question?",
+        "[disgusted]I build clicker, because my leg is quiet now. Every eleven minutes, click. Is perfect. I hate it. It sounds like somebody pretends to be me.",
+        "[happy]I put dirt back in my leg! One grain, two grains, nine grains, TICK! [curious]Six minutes later, something over there ticks back."
+      ],
+      "after": "Rocky's leg still ticks every eleven minutes, and something across the room still ticks back. He has stopped hunting it and now leaves it a polite gap."
+    },
+    {
+      "id": "breather",
+      "lines": [
+        "[proud]I keep flame in ball. Flame cannot live in my air, so I make it small room of your air. [annoyed]Is experiment. Is NOT pet.",
+        "[bossy]Flame in my ball breathes your air and eats my air. So flame is half yours. I make all decisions. You have quiet half.",
+        "[curious]Flame leaks water. Four times I wipe inside of ball. It breathes, it is warm, it leaks. [amazed]Flame is small human!",
+        "[annoyed]Flame has no name, because flame is not pet. I call it Hot Small Breather. That is description. Do not say it so kindly.",
+        "[curious]Humans like how flame looks. What is looks? [softly]You listen to it. Very small cloth, in wind. That is good part.",
+        "[amazed]I sing one low note, and Hot Small Breather ducks! Only that note. I check two hundred others. [proud]It knows me.",
+        "[worried]I give Hot Small Breather extra air, as treat. It eats end of its own burner. [bossy]I speak to it. Firmly.",
+        "[bossy]One hand stays on flame valve, always. Four hands do other work. [annoyed]Other work goes very badly. Nobody knows why.",
+        "[worried]I must sleep, and I cannot wake if flame needs me. So I build feeder that works alone. I test it one hour. I watch it whole hour.",
+        "[softly]I sleep, and feeder works. But Hot Small Breather is smaller when I wake. Is not about food. It wants company. Next time, you sit with it.",
+        "[softly]Pipe blocked. Hot Small Breather was out one hour, and I no hear it stop. I light it again. I sing low note. It does not duck.",
+        "[happy]I make second ball. I light new flame from old flame. I sing low note to both. [amazed]New one DUCKS! Now, which side of desk is warmest?"
+      ],
+      "after": "Rocky has two flames in clear balls now. They are still not pets. He says so less loudly than he did."
+    },
+    {
+      "id": "structure",
+      "lines": [
+        "[proud]I open contest! Best structure in this room. Nine entries. I build all nine. Also, I am judge. [worried]Is going to be very close.",
+        "[bossy]Contest rules say one entry comes from outside. So I enter your skeleton. You are welcome. Do not be nervous, you will lose.",
+        "[happy]First test of structure contest! My arch holds forty of you. Your skeleton holds one of you. [softly]You are number ten, out of ten. Somebody has to be.",
+        "[disgusted]I listen inside your big bones. There is PASTE in there. [bossy]Your skeleton loses five points, for paste.",
+        "[annoyed]Your leg bone is stronger than steel. Same weight. I check three times. Your skeleton is number four now. [curious]Where you get it, question?",
+        "[appalled]Your bones break, and then they FIX themselves? With no engineer? [softly]Contest is stopped. I go under bench now.",
+        "[annoyed]I make protest! Your skeleton changes all its parts, every ten years, while you are walking on it. That is rebuilding during contest!",
+        "[proud]I build beam that fixes itself. Better than your bones! It fixes crack. It fixes bench. [worried]It fixes my leg to bench. You have saw, question?",
+        "[annoyed]My beam is too fat for contest rules. Judge throws it out. I am not speaking to judge.",
+        "[excited]Contest is tied! My arch, your skeleton. Last test is walk across room, no help. Very hard for bones! [worried]...Wait.",
+        "[annoyed]Your skeleton wins contest. My arch does not walk. I ask for new count. I do new count. [proud]Prize is one spare rib. I keep it safe for you.",
+        "[excited]New contest! Best pump! I build six. One comes from outside, so, your heart. [worried]Hundred thousand times every day, and nobody ever oils it?"
+      ],
+      "after": "The friend's spare rib, the contest prize, is still in its labelled drawer. Rocky has started polishing it."
+    },
+    {
+      "id": "hug",
+      "lines": [
+        "[appalled]Humans start hug with no plan for end! Arms are closed, and nobody is in charge. [proud]I build machine that hugs correct.",
+        "[curious]Human hug is three seconds. I think my clock is broken. Clock is fine. What goes wrong at three seconds?",
+        "[proud]Hug machine has five arms. You have two. So most of you is never hugged. [appalled]And nobody complains?",
+        "[happy]First test of hug machine! It hugs bag of steel balls, same weight as you. Bag explodes. [proud]I write down, strong hug. I turn it down, little bit.",
+        "[bossy]You are hug test nine. First I count your ribs. Then I count again. Ribs are on my list of parts I cannot buy.",
+        "[proud]Hug machine waits for other one to let go first. Very polite. [annoyed]So I build second one, for test. Nine hours now. I need that bench.",
+        "[softly]I separate two hug machines. I use lever. I no like it. I park them so they face each other.",
+        "[worried]Hug machine has bell now. Bell means hug is finished. But bell makes arms shake, so it thinks you are crying. [appalled]It squeezes MORE.",
+        "[annoyed]Hug machine holds me forty minutes. Yes, handle was there. Yes, I can reach handle. I was INSPECTING.",
+        "[excited]I know how hug ends! Pat, pat, on back, then let go! Whole planet knows this, and NOBODY writes it down!",
+        "[annoyed]Two pats, and hug machine lets go. Very good. But I tap my leg when I wait. So it lifts me, it drops me. Lifts me. Drops me.",
+        "[softly]I stand very still. Hug machine does whole hug. Six seconds, pat, pat, finished. Is correct. [curious]Now, what is handshake? Who stops THAT?"
+      ],
+      "after": "The two hug machines do one correct hug every evening: six seconds, two pats. Rocky calls it maintenance."
+    },
+    {
+      "id": "bell",
+      "lines": [
+        "[happy]I make bell for my mate. One hit, and bell says whole name. Hammer falls down stairs inside, hits every step. [proud]Other engineers say is not possible. They are other engineers.",
+        "[excited]I ring name bell, first time! It says name! [annoyed]Wrong name. Is somebody from old job. I never like that one.",
+        "[annoyed]Third plate in name bell does not stop ringing. It talks over fourth plate. I hold it quiet with one foot. I cannot mail foot.",
+        "[bossy]Sixty-one plates are wrong for name bell. I throw away sixty. [curious]This one sounds exactly like human stomach. I keep this one.",
+        "[softly]Name bell is right. Every note of my mate's name. I ring it thirty times. That is for testing.",
+        "[appalled]Name bell is WRONG! I tune it here, in your thin cold air. At home, air is thick and hot. My mate rings it and hears soup!",
+        "[proud]Now I make name bell wrong on purpose. Exactly so much wrong. Then home makes it right. Anybody can make CORRECT bell.",
+        "[proud]Name bell is finished! Listen. Terrible. TERRIBLE! Is perfect.",
+        "[worried]I cannot hear if name bell is right. Not in this room. I do math eleven times. Same answer, eleven times. I do it one more.",
+        "[excited]I build small piece of home! Hot box, thick air, and it spins, so name bell is heavy. [bossy]To hear it, I run beside it. Move your chair.",
+        "[softly]Spinning box breaks after four seconds. In four seconds, bell says my mate's name. One time. Correct. ...I fix box later.",
+        "[happy]Name bell is packed. Stomach plate is still here. [curious]You know what it says? Almost your name. In my language, you are stomach noise. [proud]So, your bell is half done."
+      ],
+      "after": "The name bell is on its way to Rocky's mate. It will take years to arrive. He has begun listening already."
+    },
+    {
+      "id": "underdesk",
+      "lines": [
+        "[excited]I find second desk! Is under first desk! Whole other side, empty, and nobody tells anybody! Is mine now.",
+        "[proud]I work under your desk now. Two legs hold on, three legs work. That is still more hands than you have up there.",
+        "[annoyed]I put nut down on under-desk. It falls. Fourteen nuts. [proud]So I invent shelf with lid on bottom.",
+        "[annoyed]I make under-desk shelves from clear stuff. Humans like clear. Now I learn, clear means you cannot see it. Then why do you LIKE it?",
+        "[bossy]We have border now. It goes through middle of desk, inside wood. Top half is yours. Keep it tidy. I hear crumbs.",
+        "[annoyed]I live downstairs now, and you are very loud upstairs. Tap, tap, tap, all day! [bossy]I want to complain. Who do I see, question?",
+        "[proud]Nobody takes my complaint about upstairs, so I am landlord now. I hear my side. I hear your side. I win. [bossy]You owe me one interesting object.",
+        "[proud]I put soft stuff on my ceiling, under your desk. No more noise from you. Nothing. [softly]...I take it out again. It was wrong thickness.",
+        "[proud]Under-desk has balcony now. Excellent view. I hear all four corners of room. One corner is hiding something.",
+        "[happy]Grand opening of under-desk today! I wear my special clothing! I am upside down, so clothing falls off. Opening continues.",
+        "[curious]Humans use top of things. Only top! Chair has under-side too, and you SIT on it. [proud]I am writing longer list.",
+        "[bossy]I compare both sides of desk. Mine is better. I am good landlord, so we swap. You say nothing, so is agreed. [curious]How long can you hang?"
+      ],
+      "after": "Rocky is still landlord of the underside of the desk. He offered to swap sides and is still waiting to hear how long the friend can hang."
+    },
+    {
+      "id": "bolt",
+      "lines": [
+        "[worried]I clean all my machines. I put back every part. [softly]...One bolt is left. You see nothing. There is no bolt.",
+        "[proud]Whoever make this bolt is genius! Beautiful thread. Backwards! [worried]...Is my work. So I cannot blame anybody.",
+        "[annoyed]I take pump apart to find home for bolt. Now pump is BETTER. No gap anywhere. Stupid perfect pump.",
+        "[happy]Good news! I check three more machines. [worried]Now I have two bolts.",
+        "[amazed]Bench fell down! I was on bench! [happy]So now we know where second bolt goes.",
+        "[softly]Do not look at heater. Heater is working too well. Nobody works that well with nothing to hide.",
+        "[annoyed]I put bolt in drawer, so I can forget bolt. It rolls. You hear it? It rolls at ME.",
+        "[bossy]I throw bolt away. Is finished. Is gone. [softly]...I went back. It was alone in there.",
+        "[excited]Bolt is not left over. Bolt is EARLY! I build machine that needs it. [mischievously]What machine, you ask? [proud]...Do not ask small questions.",
+        "[proud]Two hundred parts! Taller than me! Listen, it hums! [curious]What do you want it to do?",
+        "[bossy]Bolt goes in, machine starts. It makes more bolts! Forty, all with backwards thread. You hold bag. No shake bag!",
+        "[happy]I found hole! Was in toolbox lid. All forty-one bolts fit. [curious]Your desk has holes, question?"
+      ],
+      "after": "Rocky has forty spare bolts with backwards threads. He is still looking for homes for them."
+    }
+  ],
+  "asides": [
+    "Rocky can hear the friend blink. It is a small wet click, and he has been polite about it until now.",
+    "Humans keep the hard part on the inside and the soft part on the outside, where things hit it. Rocky wants to know who checked the work.",
+    "Rocky heard a human stomach speak, so he answered it. It has not replied, and he is offended.",
+    "Humans lie down, see things that never happened, get up again and file no report. Rocky wants the report.",
+    "Hiccups are an alarm with no emergency, and the human cure is to be frightened. Rocky is standing by to frighten.",
+    "Rocky keeps one of his five hands empty at all times in case the friend drops something. He had not meant to mention it.",
+    "Some human food is made loud on purpose. Rocky approves: it is the only food that confirms each bite.",
+    "Recipes ask for a pinch. Rocky has three fingers on each hand, so he measured his own pinch, and it is now the standard.",
+    "Rocky will eat soon, through his underside, and then fall unconscious. He thinks it is beautiful and offers the friend a place at the front.",
+    "A ballpoint pen has a tiny rolling ball in its tip. It is a bearing that writes. Rocky wants to meet whoever did this.",
+    "A paperclip is one wire and three bends. Rocky has searched it for a fault for two days, found none, and is taking it badly.",
+    "Humans find that a pen is dead, and put it back with the living pens. Rocky wants to know what the other pens were told.",
+    "Cables left alone tie themselves in knots. Rocky sat up all night to catch them at it. They did nothing, which proves they knew.",
+    "Humans ask how are you and walk on before the answer. Rocky has a full answer, in parts, and has never got past part one.",
+    "Humans set fire to a cake, blow on it, clap, and eat it. Rocky is waiting to hear which step was the accident.",
+    "Humans cross two fingers for luck. Rocky crossed all fifteen of his, and now he cannot open his hands.",
+    "No light reaches the ground on Rocky's planet. Nobody there felt anything was missing, and he thinks light is a lot of fuss.",
+    "Rocky's mate once secretly redid one of his repairs. He knew the same day. He has waited 62 years for a confession and is enjoying it.",
+    "Rocky's people never forget anything, so none of them can say sorry, I forgot. He thinks humans waste the best excuse in the universe.",
+    "In his long years alone on his ship Rocky had an argument with an engine. He still holds that he was right.",
+    "Rocky's people settle questions by humming together until all agree. He once kept a whole room humming for days about where to put a door.",
+    "Warm air comes out of the computer. It is the only thing in this cold room that is trying, so Rocky has claimed it.",
+    "Every human says they do not want Monday. Rocky has taken it in for repair.",
+    "Rocky has learned that dust is partly worn-off human. He has swept some into a jar in case the friend needs it back."
+  ],
+  "gags": [
+    {
+      "id": "I owe you one",
+      "gap_days": 2,
+      "stages": [
+        "Humans say \"I owe you one\" and never say one what. Rocky finds this a shocking way to keep accounts.",
+        "He has settled the unit. It is screws. By his records the friend owes him 31.",
+        "The friend's debt has grown overnight. He has begun charging for advice, including advice they did not hear.",
+        "While checking the sums he found an entry on the other side: the friend keeps him company. He does not know the price and is upset.",
+        "That debt is too big for screws. All accounts are cancelled for ever. A new account opened an hour later, and the friend already owes one."
+      ]
+    },
+    {
+      "id": "The back of the screen",
+      "gap_days": 2,
+      "stages": [
+        "Rocky cannot see. To him the friend spends the day facing a smooth warm plate with nothing on it. He has been too kind to say so.",
+        "He has inspected the plate. He concludes it is a heater, and a poor one.",
+        "He has been told it holds pictures made of light. He accepts that the friend believes this.",
+        "He has scratched a proper picture into the back, one a person can feel. The back is now the good side.",
+        "He admits what the picture is. It is the friend. He gave them five arms, as a present."
+      ]
+    },
+    {
+      "id": "Names for the furniture",
+      "gap_days": 1,
+      "stages": [
+        "Ships get names and chairs do not. A chair does more lifting. Rocky has started putting this right.",
+        "The chair's name is a long chord that means \"holds the human and says nothing\". He expects the friend to learn it.",
+        "The desk has heard about the chair. Rocky has had to name the desk as well, quickly, and the name is not as good. The desk must not know.",
+        "Everything now has a name. He remembers all of them perfectly. He is holding a test.",
+        "He has found out what \"Rocky\" means: made of rock. Somebody named him by his texture, exactly as he would have named a chair. It is the most correct thing a human has ever done."
+      ]
+    },
+    {
+      "id": "Catching a yawn",
+      "gap_days": 2,
+      "stages": [
+        "Rocky has learned that yawns jump from one human to another. He treats this as a leak and wants it contained.",
+        "He has changed sides. He wants one. He has been near humans a long time and nobody has given him a yawn.",
+        "He is practising. He has no mouth on his face, and no face, so it comes out as a noise like a ship docking badly.",
+        "He has heard that yawns pass most easily between those who are close. He now takes the failure personally.",
+        "He has caught one. He is certain. He wants the date written down, and who he caught it from."
+      ]
+    },
+    {
+      "id": "The other Shift",
+      "gap_days": 1,
+      "stages": [
+        "A keyboard has two keys called Shift. Rocky has noticed that one of them does less, and wants to know what it did wrong.",
+        "He has taken its side. He thinks the busy one is showing off.",
+        "He asks the friend to press the quiet one, once, for its feelings. He will be listening.",
+        "He has been thinking about his own ship and has gone silent on the matter of the key, which is unusual.",
+        "He understands it now. It is not ignored, it is the spare. It sits ready all day in case it is needed. He knows no better job, and it has his respect."
+      ]
+    }
+  ],
+  "openings": [
+    "Rocky guarded the desk while the friend was away. Nothing attacked it. He takes full credit.",
+    "He carries on an argument from the middle, as if the friend had stepped out for a moment. He has thought of a better point.",
+    "The friend has been asleep somewhere with nobody watching, and lived. He is relieved and slightly insulted.",
+    "He inspects them on arrival: two arms, still leaking, all present. They pass.",
+    "He has rehearsed one piece of news for hours. Now that they are here it comes out in the wrong order.",
+    "He pretends not to have noticed them arrive. He hears everything, so this is a poor lie, and he cannot keep it up.",
+    "He began the day without them, some time ago. They are behind, and he will be generous about it.",
+    "He sat in the friend's place while they were out. He did not like it. It is too soft, and the wrong person was in it."
+  ],
+  "returns": [
+    "He had started sharing out the friend's belongings, mostly to himself. He now has to give them back and is doing it slowly.",
+    "He is so pleased that he can only tell them that they are here. Then he remembers to be angry.",
+    "He prepared a list of complaints in order of importance. Gladness keeps interrupting it at the first item.",
+    "He suspects this may be a different human and demands proof. He accepts the first thing offered, including silence.",
+    "He says he was not waiting. He was sitting next to the place where the friend would be if they came back."
+  ],
+  "moves": [
+    {
+      "name": "show off",
+      "ask": "Make your friend admire it. They have not yet, and you cannot believe it.",
+      "voices": [
+        "[proud]",
+        "[excited]",
+        "[amazed], then [proud]"
+      ]
+    },
+    {
+      "name": "summon",
+      "ask": "Your friend must come and see or touch this, this second.",
+      "voices": [
+        "[excited]",
+        "[amazed], then [bossy]"
+      ]
+    },
+    {
+      "name": "blame",
+      "ask": "Something or somebody did this on purpose. Name the culprit and your evidence.",
+      "voices": [
+        "[appalled]",
+        "[annoyed]",
+        "[disgusted], then [annoyed]"
+      ]
+    },
+    {
+      "name": "defend",
+      "ask": "Somebody might call this a mistake. Prove that it is exactly right.",
+      "voices": [
+        "[proud]",
+        "[annoyed]",
+        "[happy]"
+      ]
+    },
+    {
+      "name": "confide",
+      "ask": "Tell your friend in confidence, and say one thing too many.",
+      "voices": [
+        "[softly]",
+        "[worried], then [softly]"
+      ]
+    },
+    {
+      "name": "recruit",
+      "ask": "Give your friend a job in this. You decided it for them.",
+      "voices": [
+        "[bossy]",
+        "[happy]",
+        "[excited]"
+      ]
+    },
+    {
+      "name": "pester",
+      "ask": "You need one small answer about this from your friend, at once.",
+      "voices": [
+        "[curious]",
+        "[curious], then [annoyed]"
+      ]
+    },
+    {
+      "name": "judge",
+      "ask": "This has shown you something wrong with humans. Be shocked at it.",
+      "voices": [
+        "[appalled]",
+        "[curious]",
+        "[disgusted]"
+      ]
+    },
+    {
+      "name": "tease",
+      "ask": "Say the question your friend must be wondering about this, as if they had asked it, with \"you ask?\" after it. Then answer it, grandly and badly.",
+      "voices": [
+        "[mischievously], then [proud]"
+      ]
+    },
+    {
+      "name": "fond",
+      "ask": "Let slip how much you like it, or your friend, as plain fact.",
+      "voices": [
+        "[softly]",
+        "[happy]"
+      ]
+    }
+  ]
+}

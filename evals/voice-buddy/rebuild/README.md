@@ -1,7 +1,7 @@
 # Rebuilding Rocky
 
 Rocky gets projects of his own, told over days like a small serial, and talks about those instead of the user's work.
-This folder holds the research, the material and the tests. [`docs/status.md`](../../../docs/status.md) has the plan.
+This folder holds the research, the material and the tests behind 0.21.0. [`docs/status.md`](../../../docs/status.md) has the plan.
 
 ## Findings
 
@@ -48,9 +48,9 @@ The user judged clips in Rocky's present voice on `eleven_v3`, mostly one take e
 - `research-film.md`, `research-speech.md`, `research-tags.md`: who he is, how he talks, and ElevenLabs v3 tags.
 - `../results/research-craft.md`: keeping a character alive over months, ranked mechanisms, and how to judge interest.
   Git ignores it and it must stay out of the repo, because it quotes lines about the user's private work.
-- `projects.md`: 8 projects of 12 events, ranked, with what was cut. In The Tick, keep "it is his own leg" out of any
+- `projects.md`: the plan for the stories in `rocky.life.json`. 8 projects of 12 events, ranked, with what was cut. In The Tick, keep "it is his own leg" out of any
   prompt until event 9.
-- `scenarios.md`: 30 one-offs, 6 running gags, 15 permission lines, and openings. Most of its sample lines flip from one
+- `scenarios.md`: the source of the one-offs in `rocky.life.json`, less six weak or clashing ones and the hug gag. 30 one-offs, 6 running gags, 15 permission lines, and openings. Most of its sample lines flip from one
   feeling to its opposite, which would become a formula: mix in single-mood deadpan ones.
 - `persona-a/`, `persona-b/`: the final drafts, with their test runs.
 - `merge/`: the merged prompt, its test script and two unpicked runs. This repeats the first run's setup for version C:
