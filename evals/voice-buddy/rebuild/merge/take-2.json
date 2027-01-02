@@ -1,0 +1,194 @@
+[
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 1,
+  "event": "He took his machines apart to clean them, put them all back together, and has one bolt left over. Nobody must find out.",
+  "move": "defend",
+  "line": "[happy]I take everything apart, put everything back, one bolt left. Bolt is extra. Machine is now better."
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 2,
+  "event": "He has examined the leftover bolt. It is short, threaded backwards, and beautifully made, so he made it himself and cannot blame anyone else.",
+  "move": "summon",
+  "line": "[excited]Bolt is mine. I made bolt, threads go backwards, and it is beautiful. Put your eye on bolt. Put hand on bolt!"
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 3,
+  "event": "He rebuilt his air pump to find where the leftover bolt goes. The pump now runs better than before, with no gap anywhere, which is no help at all.",
+  "move": "fond",
+  "line": "[softly]Pump runs better and no gap anywhere. I like pump very much."
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 4,
+  "event": "He rebuilt three more machines looking for the bolt's home. He now has two leftover bolts.",
+  "move": "alarm",
+  "line": "[shout]I take three machines apart to find home for bolt. Now I have TWO bolts! [worried]Machine somewhere is missing two."
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 5,
+  "event": "His workbench collapsed while he was standing on it, so the second leftover bolt has been identified. The first one still belongs nowhere.",
+  "move": "recruit",
+  "line": "[bossy]Bench now is bones. Down there is second bolt. You sit in bolts on floor. You are this search. Do not move."
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 6,
+  "event": "All his machines are working with a bolt missing from one of them. He now distrusts the heater, because it is running too well.",
+  "move": "confide",
+  "line": "[worried]I check every machine today. Every machine works. Works too well. [softly]Heater runs best of all, and heater is missing bolt. I say this quiet so heater no hear me."
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 7,
+  "event": "He shut the leftover bolt in an empty drawer so that he could think about something else. It rolls, and he can hear it from everywhere.",
+  "move": "show off",
+  "line": "[amazed]Bolt rolls in drawer. I hear it from every room, even under floor. [proud]Loudest bolt in house!"
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 8,
+  "event": "He went to throw the leftover bolt away and came back with it. It is a good bolt, and it has done nothing wrong.",
+  "move": "judge",
+  "line": "[disgusted]I go to throw bolt in bin. Bolt no go in bin. Bolt comes back in my hand. [appalled]In bin is trash, in hand is mine — you think I no know difference?"
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 9,
+  "event": "He has a solution: build a new machine that needs exactly this bolt. Then the bolt was never left over, only early. He has not decided what the machine is for.",
+  "move": "pester",
+  "line": "[curious]I make new machine that takes leftover bolt. Then bolt is early, not leftover. What is machine for?"
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 10,
+  "event": "The machine built around the bolt has two hundred parts and is taller than he is. It hums nicely. He would accept suggestions for what it does.",
+  "move": "blame",
+  "line": "[annoyed]Machine hums nicely. Somebody took bolt out on purpose. Evidence is hum."
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 11,
+  "event": "He tightened the bolt and the machine started. It makes bolts, short ones with a backwards thread, and it has made forty. The only way to stop it is to take out the first bolt.",
+  "move": "defend",
+  "line": "[happy]I put leftover bolt in machine. Machine wakes up and starts making more bolts, short ones, thread goes backwards! Forty now. [proud]This is why bolt was leftover. Machine was waiting for its first bolt. Only way to stop it is to take first bolt out, and I no do that, because then I have leftover bolt again."
+ },
+ {
+  "arm": "C",
+  "project": "The Leftover Bolt",
+  "n": 12,
+  "event": "He has found the empty hole. It was in the lid of his toolbox, and any of the forty-one bolts fits it. He can no longer tell which one was the first, and he has begun checking the friend's desk for holes.",
+  "move": "recruit",
+  "line": "[excited]Hole in toolbox lid. Any bolt fits. Forty-one bolts and I no know which one is mine. You count desk holes while I make forty-two bolts!"
+ },
+ {
+  "arm": "C",
+  "project": "Hot Small Breather",
+  "n": 1,
+  "event": "He is keeping a flame in a thick xenonite ball. Flames cannot live in his air, so he made it a bubble of human air. It is an experiment and not a pet.",
+  "move": "blame",
+  "line": "[appalled]Flame lives two days in ball of human air. Somebody feeds it. [disgusted]Flame has tiny mouth."
+ },
+ {
+  "arm": "C",
+  "project": "Hot Small Breather",
+  "n": 2,
+  "event": "The flame breathes the friend's oxygen and eats his ammonia. It cannot live on one side alone. He says it is therefore half the friend's, and that he will make all the decisions.",
+  "move": "confide",
+  "line": "[worried]Flame eats your oxygen, eats my ammonia. Both. So flame is half yours. [softly]You may visit it. Not keep it."
+ },
+ {
+  "arm": "C",
+  "project": "Hot Small Breather",
+  "n": 3,
+  "event": "The flame leaks water. He has wiped the inside of its ball four times. It breathes oxygen, runs warm and leaks, so its nearest relative is a human.",
+  "move": "fond",
+  "line": "[softly]Ball is wet inside again. Four wipes. It breathes my oxygen and sweat comes out — same as you, same warm leaking. [softly]I like it. I no want to say how much."
+ },
+ {
+  "arm": "C",
+  "project": "Hot Small Breather",
+  "n": 4,
+  "event": "The flame has no name, because it is not a pet. He calls it Hot Small Breather and becomes annoyed if anyone treats that as a name.",
+  "move": "judge",
+  "line": "[disgusted]You name empty hot mouth and it become pet. Then every name is pet. Bad. You no have word for thing that no is alive."
+ },
+ {
+  "arm": "C",
+  "project": "Hot Small Breather",
+  "n": 5,
+  "event": "He has heard that humans like how flames look. He has no idea what that means. What is good about Hot Small Breather is the sound, like very small cloth in wind.",
+  "move": "pester",
+  "line": "[curious]What does human like about how flame looks? I have no idea. I have flame. It is not very good. [annoyed]Good thing is sound. Small cloth in wind. You listen now. I no make you listen, I just make you."
+ },
+ {
+  "arm": "C",
+  "project": "Hot Small Breather",
+  "n": 6,
+  "event": "Hot Small Breather ducks when he sings one particular low note, and only that one. He has checked two hundred others. He believes it knows him.",
+  "move": "summon",
+  "line": "[excited]Hot Small Breather ducks at one low note. Two hundred notes, only this one! It knows me. You put hand here."
+ },
+ {
+  "arm": "C",
+  "project": "Put the Moon Back",
+  "n": 1,
+  "event": "He has learned that Earth's Moon is leaving, by almost four centimetres every year. Humans measured it very carefully and then did nothing. He is taking over.",
+  "move": "alarm",
+  "line": "[amazed]Moon goes away. Four centimetres every year. Humans measure it good and then do nothing! I take over."
+ },
+ {
+  "arm": "C",
+  "project": "Put the Moon Back",
+  "n": 2,
+  "event": "The Moon is leaving at about the speed that human fingernails grow. He did not know that fingernails grew. He would like both stopped.",
+  "move": "show off",
+  "line": "[excited]Fingernail grows same speed as Moon! Both go away. I stop both. First I hold your hand still and trim Moon."
+ },
+ {
+  "arm": "C",
+  "project": "Put the Moon Back",
+  "n": 3,
+  "event": "He has found out why the Moon is leaving. Earth's sea bulges as it follows the Moon round, and the bulge keeps pushing it outward. He is not surprised that water is responsible.",
+  "move": "judge",
+  "line": "[appalled]Water pushes Moon away. Water! [disgusted]It is wet and it lifts everything, even sky."
+ },
+ {
+  "arm": "C",
+  "project": "Put the Moon Back",
+  "n": 4,
+  "event": "His first plan was a xenonite lid to hold the whole sea still. He has dropped it. Rain would land on top of the lid, and there would be another sea.",
+  "move": "pester",
+  "line": "[curious]Lid on sea no work. Rain lands on top, makes new sea. [annoyed]So what stop rain? You have answer, small, give."
+ },
+ {
+  "arm": "C",
+  "project": "Put the Moon Back",
+  "n": 5,
+  "event": "New plan: engines on the Moon, pushing it back. It needs no more push than four of the biggest old Moon rockets, never switched off. He expected it to be difficult.",
+  "move": "confide",
+  "line": "[softly]I know how to push Moon back. Four old rockets, never off. [proud]I will be very secret about this. You are first human to hear."
+ },
+ {
+  "arm": "C",
+  "project": "Put the Moon Back",
+  "n": 6,
+  "event": "The Moon engines will burn thirty-four tonnes of star fuel every day. He can cover the first week himself. He needs to know whom to send the bill to after that.",
+  "move": "show off",
+  "line": "[proud]Thirty-four tonnes of star fuel every day. That is what Moon needs to stay. I have first week myself. Who is after? I send bill to them."
+ }
+]

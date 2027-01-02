@@ -5,48 +5,60 @@ lines, don't append. History is in git.
 
 ## Focus
 
-voice-buddy: make Rocky a sidekick who watches the work and reacts in his own way, in a form that works for other
-characters too. The user wants steady improvement, one change at a time, each one measured.
+voice-buddy: rebuild Rocky as someone who has a life of his own. The user called the present Rocky (0.20.2) dull and
+"almost soulless. He just repeats with less words." They want "unabashed purpose and drive akin to a 5-year-old who is
+determined that the pile of mud he's playing with is the best thing ever". He no longer has to tell the user what
+happened in the work: "Let a character BE." They also want him to use more voice tags.
 
-Read [`evals/voice-buddy/README.md`](../evals/voice-buddy/README.md) first. It holds how to score, the results, what was
-tried and failed, and the "Next round" list.
+The work so far is in [`evals/voice-buddy/rebuild/`](../evals/voice-buddy/rebuild/README.md). Read its README first.
+Nothing in the plugin has changed for the rebuild.
 
 ## Next
 
-The user is trying the post-processing layer (0.16.0) in real sessions. Adjust it to what they report. The log,
-`~/.claude/voice-buddy/cache/voice-buddy.log`, holds each line as it was sent to ElevenLabs, without the prefix.
-`openrouter-requests.log` beside it holds the full body of each request to the writer model (0.17.0).
+**Waiting on the user:** whether to go ahead with this plan, proposed on 2 January 2027 and not yet answered.
+
+1. **Listening test.** Play a few lines the user picked in
+   [`bolt-lines.md`](../evals/voice-buddy/rebuild/bolt-lines.md) at stability 1.0 and 0.5, with and without `[dry]` in
+   `line_prefix`. It spends ElevenLabs credit. `research-tags.md` lists what else only the ear can settle.
+2. **Write the other seven projects** in [`projects.md`](../evals/voice-buddy/rebuild/projects.md) as finished lines,
+   guided by the user's picks.
+3. **Build it into the plugin.**
+   - Project lines are written ahead and played in order, and the plugin saves where he is up to.
+   - DeepSeek writes the one-offs in between, from `scenarios.md`, with a prompt based on `merge/system-c2.txt`.
+   - He sees neither the work summary nor his recent lines. Dropping `recent_lines` reverses the user's earlier choice,
+     so get a clear yes.
+   - Questions and permission prompts still say that the user is needed.
+   - `research-tags.md` lists the code changes that tags need.
+4. **Replace the scoring.** `rubric.md` rewards accurate reports, and `evidence/rocky.md` is wrong about "question?",
+   idioms and punchlines, so both mark livelier lines down.
+
+Eight projects are 96 lines, about five days at 20 a day. How new ones get written after that is open.
+
+**Also open:** the user set a low cooldown, `min_turn_seconds` 10 and `return_after_seconds` 300 on 2 January to collect
+real lines from 0.20.2, and planned an analysis at the end of the day. Ask whether it is still wanted. The lines are in
+`~/.claude/voice-buddy/cache/voice-buddy.log`, and the prompts in `openrouter-requests.log` beside it, which starts over
+past 1 MB.
+
+## How 0.20.2 works
 
 - `inflect` in [`voice_buddy.py`](../plugins/voice-buddy/scripts/voice_buddy.py) respells a line after `write_line` and
-  before `clip`, to steer how ElevenLabs says it. `score.py` scores the line before this step.
-- Its rules come from 15 lines the user worked by ear in
+  before `clip`, to steer how ElevenLabs says it. Its rules come from 15 lines the user worked by ear in
   [`delivery-lines.txt`](../evals/voice-buddy/delivery-lines.txt), with their notes on what worked and failed.
-- Rocky has a new voice on `eleven_v3`, with settings the user chose.
-
-Rocky also sees his own last five lines at the end of his system prompt, set by `recent_lines` in his file. The user
-asked that the prompt say nothing about how to use them. If he starts copying them in real sessions, look up current
-guidance on earlier output in system prompts, as the user suggested.
-
-At the end of a turn he also gets a summary of the user's last message, from a second Haiku call that runs beside the
-first (`request_behind`). The user wants to see how his lines change with that context.
-
-One line of any kind is made and played at a time across all sessions (0.18.1). `claim_line` holds off the others until
-it ends or is dropped, and they stay unspoken. Questions and permission prompts ignore the cooldown but not the claim.
-
-In about 15% of his finished-turn lines and welcomes Rocky daydreams: he talks about his own life instead of the work
-(`daydream_chance`, 0.19.0). In about another 13% he says whatever is on his mind, about the work or not
-(`freespeech_chance`). The log marks these lines `daydream` and `free speech`. The user wants him free to think out loud
-or talk as himself, and not about the work, even when something failed. Watch for repeated props, above all rope, which
-comes from his sample lines.
-
-`/voice-buddy:talk` is back (0.20.0): a terminal window to chat with Rocky, which the user wants for passing the time
-during builds. Chat replies use `TALK_RULES` and stay out of his recent lines. They hold the claim while they play.
-
-After that: item 1 of "Next round", lines about requests that claim a cause or result the user never mentioned.
+- Rocky's voice is on `eleven_v3`, with settings the user chose.
+- One line of any kind is made and played at a time across all sessions. `claim_line` holds off the others until it ends
+  or is dropped, and they stay unspoken. Questions and permission prompts ignore the cooldown but not the claim.
+- Finished-turn lines and welcomes are 30% daydream, 30% free speech and 40% about the work (`daydream_chance` 0.3,
+  `freespeech_chance` 0.43: rolled separately, and a daydream wins ties).
+- Since 0.20.2, daydreams and free speech after a user's message say that the user spoke, not Claude. Rocky had said
+  "Robot asked. You wait." about the user's own question.
+- `/voice-buddy:talk` opens a terminal window to chat with Rocky, for passing the time during builds. Replies use
+  `TALK_RULES`, stay out of his recent lines and hold the claim while they play.
 
 ## Decided by the user
 
-- DeepSeek stays the writer model. Haiku was tried.
+- He need not report what happened in the work.
+- The book and the film are equal sources for Rocky.
+- DeepSeek stays the writer model. Haiku was tried. Having project lines written ahead by a stronger model is proposed.
 - If the writer model fails, the line is skipped or the chat shows the error. No other model stands in for it.
 - One bundled character, Rocky. No second character unless it helps the work.
 - "Desk buddy" stays in the rubric.

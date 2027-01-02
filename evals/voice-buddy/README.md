@@ -30,6 +30,9 @@ one `name: question` line for each mark of their own.
 
 `news.json` has been used for tuning. Before believing an improvement, score it on news nobody has tuned against.
 
+The user has since called lines that score well here dull. [`rebuild/`](rebuild/README.md) holds the new direction, and this
+scoring is due to be replaced with it.
+
 ## Results
 
 Writer `deepseek/deepseek-v4.1-flash-1214`. Rows marked * were scored on other news, before this script existed.

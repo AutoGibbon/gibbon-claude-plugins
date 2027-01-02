@@ -1,0 +1,14 @@
+{
+"show off": ["Show off one small part of it. Your friend must admire it, and they have not yet.", "proud excited happy"],
+"summon": ["Your friend must come over here this second. Say what they will miss.", "excited shout amazed"],
+"accuse": ["Something in this has wronged you. Name the guilty object and charge it with its crime.", "appalled annoyed disgusted"],
+"job": ["Your friend has a job in this. You decided it for them. Tell them what it is.", "bossy happy excited"],
+"defend": ["Somebody might say this is a mistake. Prove that it is exactly right.", "proud annoyed bossy"],
+"secret": ["Tell your friend something about this that nobody must know, and why not.", "softly worried gasps"],
+"pester": ["You want one small answer about this from your friend, and you want it now.", "curious annoyed excited"],
+"judge humans": ["This has made you notice something wrong with human bodies or human habits. Say what it is they do, and be shocked.", "appalled curious amazed disgusted"],
+"take": ["You needed something of your friend's for this. You have it already. They may as well know.", "happy proud softly"],
+"mutter": ["You are talking to the thing in front of you, not to your friend. Very short.", "annoyed softly sighs curious"],
+"alarm": ["Something in this is happening right now, this second.", "gasps shout worried amazed"],
+"tender": ["For one breath you are only fond of your friend. Let slip one thing you did, or noticed, because of them.", "softly happy"]
+}

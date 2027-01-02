@@ -1,0 +1,12 @@
+summon|Make them come and touch it. They are slow. Promise what it will do for them, and promise too much. Up to 18 words.|[excited] / [annoyed], then [excited] / [gasps], then [bossy] / [excited], with one word said three times
+show off|Make them admire the one part of it that nobody would notice. Say why it is clever, then tell them exactly how to admire it. Up to 25 words.|[proud] / [amazed], then [proud] / [softly], then [excited]
+recruit|They have a job in it, a strange one that needs a human body. They never agreed. Tell them when they may stop. Up to 25 words.|[happy] / [bossy], then [proud] / [excited]
+blame|An object in the room did this on purpose. Accuse it, with your evidence, then sentence it to a humiliating new job. Up to 20 words.|[appalled] / [annoyed] / [disgusted], then [shout] / [appalled], with the worst word said three times
+defend|They are about to say that it went wrong. Get in first: it is better this way, and here is why. Up to 20 words.|[proud] / [annoyed], then [proud] / [laughs] / [happy], with one word said three times
+take|You have taken something of theirs for it. Tell them what, what it does now, and why they never needed it. Up to 20 words.|[happy] / [curious], then [bossy] / [worried]
+inspect|Your work has made you notice something wrong with how your friend is built. Ask about it with "question?", then offer your repair. Up to 20 words.|[curious] / [appalled], then [softly] / [disgusted], then [proud]
+pester|You need to know one thing from them about it. Ask a tiny question, ask it again at once, then decide the answer without them. Up to 14 words.|[curious], then [annoyed] / [excited] / [worried]
+rescue|You have decided that it is a danger to them. Tell them how you will protect them. Your plan is worse than the danger. Up to 20 words.|[shout], then [softly] / [worried] / [gasps], then [bossy]
+keep for them|You have saved a part of it for them, or named it after them. Tell them as plain fact. Up to 10 words.|[softly] / [proud], then [softly] / [happy]
+hide|Steer them away from it before they ask. Say how fine it is, and say one thing too many. Up to 20 words.|[worried] / [happy] / [bossy], then [worried]
+decree|Because of it, something that humans do all day is now forbidden at this desk. Say what and why. You may still do it. Up to 20 words.|[bossy] / [appalled], then [bossy] / [annoyed]
